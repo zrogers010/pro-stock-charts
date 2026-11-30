@@ -1,5 +1,5 @@
 import { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { permanentRedirect, redirect } from "next/navigation";
 import StockView from "./StockView";
 import { formatCurrency, formatLargeNumber } from "@/lib/format";
 import { siteUrl } from "@/lib/markets";
@@ -7,15 +7,39 @@ import { getAssetClassLabel } from "@/lib/asset-labels";
 import { canonicalPath } from "@/lib/seo";
 import { fetchStockSnapshot, getDisplayName } from "@/lib/stock-data";
 
-export const revalidate = 60;
-export const fetchCache = "force-no-store";
+export const dynamic = "force-dynamic";
+
+function fullyDecodeSymbol(encoded: string): string {
+  let current = encoded;
+  let previous = "";
+  let iterations = 0;
+  const maxIterations = 10;
+  
+  while (current !== previous && iterations < maxIterations) {
+    previous = current;
+    try {
+      current = decodeURIComponent(current);
+    } catch {
+      break;
+    }
+    iterations++;
+  }
+  
+  return current;
+}
 
 export async function generateMetadata({
   params,
 }: {
   params: { symbol: string };
 }): Promise<Metadata> {
-  const symbol = decodeURIComponent(params.symbol).toUpperCase();
+  let decodedSymbol: string;
+  try {
+    decodedSymbol = fullyDecodeSymbol(params.symbol);
+  } catch {
+    decodedSymbol = params.symbol;
+  }
+  const symbol = decodedSymbol.toUpperCase();
   const snapshot = await fetchStockSnapshot(symbol);
   const quote = snapshot?.quote;
   const displayName = getDisplayName(quote);
@@ -53,17 +77,26 @@ export default function StockPage({
 }) {
   let decodedSymbol: string;
   try {
-    decodedSymbol = decodeURIComponent(params.symbol);
+    decodedSymbol = fullyDecodeSymbol(params.symbol);
   } catch {
-    // Malformed percent-encoding
-    redirect("/");
+    // Malformed percent-encoding - return 404 by redirecting to a non-existent route
+    // Next.js will show its 404 page
+    redirect("/404-invalid-symbol");
   }
   
   const symbol = decodedSymbol.toUpperCase();
+  const correctEncoded = encodeURIComponent(symbol);
   
-  // Redirect double-encoded URLs (e.g. %255EDJI -> %5EDJI) and non-uppercase
-  if (params.symbol !== encodeURIComponent(symbol)) {
-    redirect(`/stock/${encodeURIComponent(symbol)}`);
+  // Redirect if:
+  // 1. params.symbol is still encoded (contains % and differs from decoded version)
+  // 2. params.symbol is not uppercase
+  // 3. params.symbol doesn't match the correct encoded form
+  const needsRedirect = 
+    (params.symbol !== decodedSymbol) || // Still encoded (e.g. %5EDJI vs ^DJI)
+    (params.symbol !== correctEncoded); // Wrong case or encoding
+  
+  if (needsRedirect) {
+    permanentRedirect(`/stock/${correctEncoded}`);
   }
 
   return <StockPageContent symbol={symbol} />;

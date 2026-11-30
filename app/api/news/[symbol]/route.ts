@@ -8,7 +8,17 @@ export async function GET(
   { params }: { params: { symbol: string } }
 ) {
   try {
-    const symbol = normalizeSymbol(decodeURIComponent(params.symbol));
+    let decodedSymbol: string;
+    try {
+      decodedSymbol = decodeURIComponent(params.symbol);
+    } catch {
+      return NextResponse.json(
+        { news: [], error: "Invalid symbol encoding" },
+        { status: 404, headers: noStoreHeaders }
+      );
+    }
+    
+    const symbol = normalizeSymbol(decodedSymbol);
     if (!isValidMarketSymbol(symbol)) {
       return NextResponse.json(
         { news: [], error: "Invalid market symbol" },

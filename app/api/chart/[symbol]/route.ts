@@ -104,7 +104,17 @@ export async function GET(
   const startParam = parseDateParam(sp.get("startDate"));
   const endParam = parseDateParam(sp.get("endDate"));
 
-  const symbol = normalizeSymbol(decodeURIComponent(params.symbol));
+  let decodedSymbol: string;
+  try {
+    decodedSymbol = decodeURIComponent(params.symbol);
+  } catch {
+    return NextResponse.json(
+      { data: [], error: "Invalid symbol encoding" },
+      { status: 404, headers: noStoreHeaders }
+    );
+  }
+
+  const symbol = normalizeSymbol(decodedSymbol);
   const config = rangeMap[range] || rangeMap["1y"];
 
   if (!isValidMarketSymbol(symbol)) {

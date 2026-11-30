@@ -6,27 +6,9 @@ import { siteUrl } from "@/lib/markets";
 import { getAssetClassLabel } from "@/lib/asset-labels";
 import { canonicalPath } from "@/lib/seo";
 import { fetchStockSnapshot, getDisplayName } from "@/lib/stock-data";
+import { fullyDecodeSymbol } from "@/lib/symbol";
 
 export const dynamic = "force-dynamic";
-
-function fullyDecodeSymbol(encoded: string): string {
-  let current = encoded;
-  let previous = "";
-  let iterations = 0;
-  const maxIterations = 10;
-  
-  while (current !== previous && iterations < maxIterations) {
-    previous = current;
-    try {
-      current = decodeURIComponent(current);
-    } catch {
-      break;
-    }
-    iterations++;
-  }
-  
-  return current;
-}
 
 export async function generateMetadata({
   params,

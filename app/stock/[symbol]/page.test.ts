@@ -1,35 +1,5 @@
 import { describe, it, expect } from "vitest";
-
-// Import the actual helper from the page (extracted for testing)
-function fullyDecodeSymbol(encoded: string): string {
-  let current = encoded;
-  let previous = "";
-  let iterations = 0;
-  const maxIterations = 10;
-  
-  while (current !== previous && iterations < maxIterations) {
-    previous = current;
-    try {
-      current = decodeURIComponent(current);
-    } catch {
-      break;
-    }
-    iterations++;
-  }
-  
-  return current;
-}
-
-function shouldRedirect(paramsSymbol: string): { needsRedirect: boolean; target: string } {
-  const decodedSymbol = fullyDecodeSymbol(paramsSymbol);
-  const symbol = decodedSymbol.toUpperCase();
-  const correctEncoded = encodeURIComponent(symbol);
-  
-  return {
-    needsRedirect: paramsSymbol !== correctEncoded,
-    target: correctEncoded,
-  };
-}
+import { fullyDecodeSymbol, shouldRedirect } from "@/lib/symbol";
 
 describe("Stock page URL decoding", () => {
   it("decodes single-encoded symbols", () => {

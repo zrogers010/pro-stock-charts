@@ -14,7 +14,7 @@ export async function generateMetadata({
 }: {
   params: { symbol: string };
 }): Promise<Metadata> {
-  const symbol = params.symbol.toUpperCase();
+  const symbol = decodeURIComponent(params.symbol).toUpperCase();
   const snapshot = await fetchStockSnapshot(symbol);
   const quote = snapshot?.quote;
   const displayName = getDisplayName(quote);
@@ -29,12 +29,12 @@ export async function generateMetadata({
     title: `${displayName} (${symbol}) ${assetClass} Chart`,
     description: `View the ${displayName} (${symbol}) ${assetClass.toLowerCase()} chart${price}${exchangeCopy}. Free candlestick charts, price history, key statistics, market data, and news.`,
     alternates: {
-      canonical: canonicalPath(`/stock/${encodeURIComponent(symbol)}`),
+      canonical: canonicalPath(`/stock/${symbol}`),
     },
     openGraph: {
       title: `${displayName} (${symbol}) ${assetClass} Chart`,
       description: `Free interactive ${symbol} chart with price, volume, key statistics, market data, and news.`,
-      url: canonicalPath(`/stock/${encodeURIComponent(symbol)}`),
+      url: canonicalPath(`/stock/${symbol}`),
       type: "website",
     },
     twitter: {
@@ -50,8 +50,8 @@ export default function StockPage({
 }: {
   params: { symbol: string };
 }) {
-  const symbol = params.symbol.toUpperCase();
-  if (params.symbol !== symbol) redirect(`/stock/${encodeURIComponent(symbol)}`);
+  const symbol = decodeURIComponent(params.symbol).toUpperCase();
+  if (decodeURIComponent(params.symbol) !== symbol) redirect(`/stock/${encodeURIComponent(symbol)}`);
 
   return <StockPageContent symbol={symbol} />;
 }
@@ -66,7 +66,7 @@ async function StockPageContent({ symbol }: { symbol: string }) {
     "@context": "https://schema.org",
     "@type": "WebPage",
     name: `${displayName} (${symbol}) ${assetClass} Chart`,
-    url: `${siteUrl}/stock/${encodeURIComponent(symbol)}`,
+    url: `${siteUrl}/stock/${symbol}`,
     description: `Free professional chart, quote data, key statistics, and news for ${displayName}.`,
     about: {
       "@type": "Thing",

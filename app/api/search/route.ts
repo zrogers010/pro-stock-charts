@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
     const result = await yahooFinance.search(q, {
       quotesCount: 8,
       newsCount: 0,
-    });
+    }) as any;
 
     const allowedTypes = new Set([
       "EQUITY",

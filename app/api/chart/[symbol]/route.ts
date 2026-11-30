@@ -104,7 +104,7 @@ export async function GET(
   const startParam = parseDateParam(sp.get("startDate"));
   const endParam = parseDateParam(sp.get("endDate"));
 
-  const symbol = normalizeSymbol(params.symbol);
+  const symbol = normalizeSymbol(decodeURIComponent(params.symbol));
   const config = rangeMap[range] || rangeMap["1y"];
 
   if (!isValidMarketSymbol(symbol)) {
@@ -149,7 +149,7 @@ export async function GET(
   try {
     const chartOptions = { period1, period2, interval: interval as any };
 
-    const result = await yahooFinance.chart(symbol, chartOptions);
+    const result = await yahooFinance.chart(symbol, chartOptions) as any;
 
     const resultQuotes = Array.isArray(result.quotes) ? result.quotes : [];
     let quotes = resultQuotes.filter(

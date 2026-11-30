@@ -1,10 +1,17 @@
 import type { Metadata } from "next";
 import Script from "next/script";
+import { Inter } from "next/font/google";
 import Footer from "@/components/Footer";
 import WebVitalsReporter from "@/components/WebVitalsReporter";
 import { siteUrl } from "@/lib/markets";
 import { canonicalPath, defaultOgImage } from "@/lib/seo";
 import "./globals.css";
+
+const inter = Inter({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-inter",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -78,13 +85,13 @@ export default function RootLayout({
   const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 
   return (
-    <html lang="en">
+    <html lang="en" className={inter.variable}>
       <head>
         <style
           id="critical-shell-styles"
           dangerouslySetInnerHTML={{
             __html:
-              "html,body{margin:0;min-height:100%;background:#09090b;color:#fafafa;font-family:Inter,system-ui,sans-serif}*{box-sizing:border-box}",
+              "html,body{margin:0;min-height:100%;background:#09090b;color:#fafafa;font-family:var(--font-inter),Inter,system-ui,sans-serif}*{box-sizing:border-box}",
           }}
         />
         {gaId && (

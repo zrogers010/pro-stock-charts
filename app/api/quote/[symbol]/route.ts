@@ -8,7 +8,7 @@ export async function GET(
   { params }: { params: { symbol: string } }
 ) {
   try {
-    const symbol = normalizeSymbol(params.symbol);
+    const symbol = normalizeSymbol(decodeURIComponent(params.symbol));
     if (!isValidMarketSymbol(symbol)) {
       return NextResponse.json(
         { error: "Invalid market symbol" },

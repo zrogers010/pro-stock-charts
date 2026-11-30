@@ -8,7 +8,7 @@ export async function GET(
   { params }: { params: { symbol: string } }
 ) {
   try {
-    const symbol = normalizeSymbol(params.symbol);
+    const symbol = normalizeSymbol(decodeURIComponent(params.symbol));
     if (!isValidMarketSymbol(symbol)) {
       return NextResponse.json(
         { news: [], error: "Invalid market symbol" },
@@ -19,7 +19,7 @@ export async function GET(
     const result = await yahooFinance.search(symbol, {
       quotesCount: 0,
       newsCount: 20,
-    });
+    }) as any;
 
     const news = (result.news || []).map((article: any) => ({
       title: article.title,

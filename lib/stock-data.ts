@@ -120,10 +120,10 @@ export async function fetchStockSnapshot(
     const normalizedSymbol = symbol.toUpperCase();
     const quote = (await yahooFinance.quote(normalizedSymbol)) as QuoteData;
     const quoteType = quote.quoteType || "EQUITY";
-    const summary = await yahooFinance
+    const summary = await (yahooFinance
       .quoteSummary(normalizedSymbol, {
         modules: getSummaryModules(quoteType) as any,
-      })
+      }) as any)
       .catch(() => null);
 
     return { quote, summary: summary as SummaryData | null };

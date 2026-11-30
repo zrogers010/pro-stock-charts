@@ -19,7 +19,7 @@ export function middleware(request: NextRequest) {
     });
   }
 
-  // Add HSTS header to all HTTPS responses
+  // Add security headers to all responses
   const response = NextResponse.next();
   
   // Only add HSTS on HTTPS (check x-forwarded-proto for proxied requests)
@@ -32,6 +32,11 @@ export function middleware(request: NextRequest) {
       "max-age=63072000; includeSubDomains; preload"
     );
   }
+
+  // Additional security headers
+  response.headers.set("X-Content-Type-Options", "nosniff");
+  response.headers.set("X-Frame-Options", "DENY");
+  response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
 
   return response;
 }

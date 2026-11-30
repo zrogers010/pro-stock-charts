@@ -1,5 +1,5 @@
 import { Metadata } from "next";
-import { permanentRedirect, redirect } from "next/navigation";
+import { permanentRedirect, notFound } from "next/navigation";
 import StockView from "./StockView";
 import { formatCurrency, formatLargeNumber } from "@/lib/format";
 import { siteUrl } from "@/lib/markets";
@@ -75,27 +75,12 @@ export default function StockPage({
 }: {
   params: { symbol: string };
 }) {
-  let decodedSymbol: string;
-  try {
-    decodedSymbol = fullyDecodeSymbol(params.symbol);
-  } catch {
-    // Malformed percent-encoding - return 404 by redirecting to a non-existent route
-    // Next.js will show its 404 page
-    redirect("/404-invalid-symbol");
-  }
-  
+  const decodedSymbol = fullyDecodeSymbol(params.symbol);
   const symbol = decodedSymbol.toUpperCase();
   const correctEncoded = encodeURIComponent(symbol);
   
-  // Redirect if:
-  // 1. params.symbol is still encoded (contains % and differs from decoded version)
-  // 2. params.symbol is not uppercase
-  // 3. params.symbol doesn't match the correct encoded form
-  const needsRedirect = 
-    (params.symbol !== decodedSymbol) || // Still encoded (e.g. %5EDJI vs ^DJI)
-    (params.symbol !== correctEncoded); // Wrong case or encoding
-  
-  if (needsRedirect) {
+  // Redirect only if params.symbol doesn't match the canonical encoded form
+  if (params.symbol !== correctEncoded) {
     permanentRedirect(`/stock/${correctEncoded}`);
   }
 
@@ -105,6 +90,11 @@ export default function StockPage({
 async function StockPageContent({ symbol }: { symbol: string }) {
   const snapshot = await fetchStockSnapshot(symbol);
   const quote = snapshot?.quote ?? null;
+  
+  if (!quote) {
+    notFound();
+  }
+  
   const summary = snapshot?.summary ?? null;
   const displayName = getDisplayName(quote);
   const assetClass = getAssetClassLabel(quote?.quoteType);

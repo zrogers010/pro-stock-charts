@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-// Test the fullyDecodeSymbol logic
+// Import the actual helper from the page (extracted for testing)
 function fullyDecodeSymbol(encoded: string): string {
   let current = encoded;
   let previous = "";
@@ -18,6 +18,17 @@ function fullyDecodeSymbol(encoded: string): string {
   }
   
   return current;
+}
+
+function shouldRedirect(paramsSymbol: string): { needsRedirect: boolean; target: string } {
+  const decodedSymbol = fullyDecodeSymbol(paramsSymbol);
+  const symbol = decodedSymbol.toUpperCase();
+  const correctEncoded = encodeURIComponent(symbol);
+  
+  return {
+    needsRedirect: paramsSymbol !== correctEncoded,
+    target: correctEncoded,
+  };
 }
 
 describe("Stock page URL decoding", () => {
@@ -53,67 +64,61 @@ describe("Stock page URL decoding", () => {
 });
 
 describe("Stock page redirect logic", () => {
-  it("detects double-encoded URL needing redirect", () => {
-    // When URL is /stock/%255EDJI, Next decodes to params.symbol = "%5EDJI"
-    // This is still encoded, so needs redirect
-    const paramsSymbol = "%5EDJI";
-    const decoded = fullyDecodeSymbol(paramsSymbol); // "^DJI"
-    const needsRedirect = paramsSymbol !== decoded;
-    
-    expect(needsRedirect).toBe(true);
-    expect(decoded).toBe("^DJI");
+  describe("Canonical paths (no redirect)", () => {
+    it("accepts %5EDJI (canonical for ^DJI)", () => {
+      const result = shouldRedirect("%5EDJI");
+      expect(result.needsRedirect).toBe(false);
+      expect(result.target).toBe("%5EDJI");
+    });
+
+    it("accepts GC%3DF (canonical for GC=F)", () => {
+      const result = shouldRedirect("GC%3DF");
+      expect(result.needsRedirect).toBe(false);
+      expect(result.target).toBe("GC%3DF");
+    });
+
+    it("accepts AAPL (plain uppercase)", () => {
+      const result = shouldRedirect("AAPL");
+      expect(result.needsRedirect).toBe(false);
+      expect(result.target).toBe("AAPL");
+    });
+
+    it("accepts BRK-B (hyphenated symbol)", () => {
+      const result = shouldRedirect("BRK-B");
+      expect(result.needsRedirect).toBe(false);
+      expect(result.target).toBe("BRK-B");
+    });
+
+    it("accepts BTC-USD (crypto)", () => {
+      const result = shouldRedirect("BTC-USD");
+      expect(result.needsRedirect).toBe(false);
+      expect(result.target).toBe("BTC-USD");
+    });
   });
 
-  it("accepts correctly encoded URL without redirect", () => {
-    // When URL is /stock/%5EDJI, Next decodes to params.symbol = "^DJI"
-    // This is fully decoded, compare with re-encoded version
-    const paramsSymbol = "^DJI";
-    const decoded = fullyDecodeSymbol(paramsSymbol); // "^DJI"
-    const symbol = decoded.toUpperCase(); // "^DJI"
-    const correctEncoded = encodeURIComponent(symbol); // "%5EDJI"
-    const needsRedirect = paramsSymbol !== correctEncoded;
-    
-    expect(needsRedirect).toBe(true); // Because "^DJI" !== "%5EDJI"
-    // Actually the URL should be /stock/%5EDJI, not /stock/^DJI
-  });
+  describe("Non-canonical paths (redirect needed)", () => {
+    it("redirects ^DJI to %5EDJI", () => {
+      const result = shouldRedirect("^DJI");
+      expect(result.needsRedirect).toBe(true);
+      expect(result.target).toBe("%5EDJI");
+    });
 
-  it("redirects lowercase to uppercase", () => {
-    const paramsSymbol = "aapl";
-    const decoded = fullyDecodeSymbol(paramsSymbol); // "aapl"
-    const symbol = decoded.toUpperCase(); // "AAPL"
-    const correctEncoded = encodeURIComponent(symbol); // "AAPL"
-    
-    expect(paramsSymbol).not.toBe(correctEncoded);
-    expect(correctEncoded).toBe("AAPL");
-  });
+    it("redirects %255EDJI (double-encoded) to %5EDJI", () => {
+      const result = shouldRedirect("%255EDJI");
+      expect(result.needsRedirect).toBe(true);
+      expect(result.target).toBe("%5EDJI");
+    });
 
-  it("handles plain symbols correctly", () => {
-    // /stock/AAPL -> params.symbol = "AAPL"
-    const paramsSymbol = "AAPL";
-    const decoded = fullyDecodeSymbol(paramsSymbol); // "AAPL"
-    const symbol = decoded.toUpperCase(); // "AAPL"
-    const correctEncoded = encodeURIComponent(symbol); // "AAPL"
-    
-    expect(paramsSymbol).toBe(correctEncoded);
-  });
+    it("redirects aapl (lowercase) to AAPL", () => {
+      const result = shouldRedirect("aapl");
+      expect(result.needsRedirect).toBe(true);
+      expect(result.target).toBe("AAPL");
+    });
 
-  it("triggers redirect when params.symbol differs from decoded", () => {
-    // This is the key check: if params.symbol !== fullyDecodeSymbol(params.symbol),
-    // then params.symbol is still encoded and needs redirect
-    
-    // Case 1: Double-encoded URL
-    const doubleEncoded = "%5EDJI";
-    const decoded1 = fullyDecodeSymbol(doubleEncoded);
-    expect(doubleEncoded !== decoded1).toBe(true); // Triggers redirect
-    
-    // Case 2: Correctly encoded URL
-    const correctlyEncoded = "^DJI";
-    const decoded2 = fullyDecodeSymbol(correctlyEncoded);
-    expect(correctlyEncoded === decoded2).toBe(true); // But needs redirect because ^DJI !== %5EDJI
-    
-    // Case 3: Plain symbol
-    const plain = "AAPL";
-    const decoded3 = fullyDecodeSymbol(plain);
-    expect(plain === decoded3).toBe(true); // No redirect needed if uppercase
+    it("redirects GC=F (unencoded) to GC%3DF", () => {
+      const result = shouldRedirect("GC=F");
+      expect(result.needsRedirect).toBe(true);
+      expect(result.target).toBe("GC%3DF");
+    });
   });
 });

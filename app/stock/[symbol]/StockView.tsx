@@ -237,7 +237,7 @@ export default function StockView({
           </p>
           <div className="mt-4 grid gap-2 text-xs text-zinc-500 sm:grid-cols-3">
             <DisclosureItem label="Source" value={disclosure.source} />
-            <DisclosureItem label="Quote Time" value={quoteState.timestamp} />
+            <DisclosureItem label="Quote Time" value={quoteState.timestamp} suppressHydration />
             <DisclosureItem label="Delay" value={disclosure.delay} />
           </div>
           <p className="mt-3 text-xs leading-relaxed text-zinc-600 max-w-4xl">
@@ -560,7 +560,7 @@ export default function StockView({
                       {article.publishedAt && (
                         <>
                           <span className="text-zinc-700">·</span>
-                          <span>{timeAgo(article.publishedAt)}</span>
+                          <span suppressHydrationWarning>{timeAgo(article.publishedAt)}</span>
                         </>
                       )}
                     </div>
@@ -725,13 +725,13 @@ function StockChartShell() {
   );
 }
 
-function DisclosureItem({ label, value }: { label: string; value: string }) {
+function DisclosureItem({ label, value, suppressHydration }: { label: string; value: string; suppressHydration?: boolean }) {
   return (
     <div className="rounded-xl border border-zinc-800/50 bg-zinc-900/35 px-3 py-2">
       <div className="text-[10px] font-semibold uppercase tracking-widest text-zinc-600">
         {label}
       </div>
-      <div className="mt-1 text-xs font-medium text-zinc-300">{value}</div>
+      <div className="mt-1 text-xs font-medium text-zinc-300" suppressHydrationWarning={suppressHydration}>{value}</div>
     </div>
   );
 }
@@ -742,9 +742,9 @@ function getQuoteDisclosure(quote: QuoteData) {
   const delay =
     delayMinutes != null
       ? delayMinutes === 0
-        ? "No source-reported delay"
-        : `${delayMinutes} min source-reported delay`
-      : "Delay varies by source/exchange";
+        ? "Real-time"
+        : `${delayMinutes} min delay`
+      : "Delay varies";
 
   return {
     source,

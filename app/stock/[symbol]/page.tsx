@@ -1,20 +1,27 @@
 import { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { permanentRedirect, notFound } from "next/navigation";
 import StockView from "./StockView";
 import { formatCurrency, formatLargeNumber } from "@/lib/format";
 import { siteUrl } from "@/lib/markets";
 import { getAssetClassLabel } from "@/lib/asset-labels";
 import { canonicalPath } from "@/lib/seo";
 import { fetchStockSnapshot, getDisplayName } from "@/lib/stock-data";
+import { fullyDecodeSymbol } from "@/lib/symbol";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
 }: {
   params: { symbol: string };
 }): Promise<Metadata> {
-  const symbol = params.symbol.toUpperCase();
+  let decodedSymbol: string;
+  try {
+    decodedSymbol = fullyDecodeSymbol(params.symbol);
+  } catch {
+    decodedSymbol = params.symbol;
+  }
+  const symbol = decodedSymbol.toUpperCase();
   const snapshot = await fetchStockSnapshot(symbol);
   const quote = snapshot?.quote;
   const displayName = getDisplayName(quote);
@@ -50,8 +57,14 @@ export default function StockPage({
 }: {
   params: { symbol: string };
 }) {
-  const symbol = params.symbol.toUpperCase();
-  if (params.symbol !== symbol) redirect(`/stock/${encodeURIComponent(symbol)}`);
+  const decodedSymbol = fullyDecodeSymbol(params.symbol);
+  const symbol = decodedSymbol.toUpperCase();
+  const correctEncoded = encodeURIComponent(symbol);
+  
+  // Redirect only if params.symbol doesn't match the canonical encoded form
+  if (params.symbol !== correctEncoded) {
+    permanentRedirect(`/stock/${correctEncoded}`);
+  }
 
   return <StockPageContent symbol={symbol} />;
 }
@@ -59,6 +72,11 @@ export default function StockPage({
 async function StockPageContent({ symbol }: { symbol: string }) {
   const snapshot = await fetchStockSnapshot(symbol);
   const quote = snapshot?.quote ?? null;
+  
+  if (!quote) {
+    notFound();
+  }
+  
   const summary = snapshot?.summary ?? null;
   const displayName = getDisplayName(quote);
   const assetClass = getAssetClassLabel(quote?.quoteType);

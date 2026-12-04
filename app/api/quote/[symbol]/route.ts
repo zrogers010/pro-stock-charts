@@ -3,12 +3,25 @@ import { marketDataCacheHeaders, noStoreHeaders } from "@/lib/api-cache";
 import { isValidMarketSymbol, normalizeSymbol } from "@/lib/symbols";
 import { fetchStockSnapshot } from "@/lib/stock-data";
 
+export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
+
 export async function GET(
   _request: NextRequest,
   { params }: { params: { symbol: string } }
 ) {
   try {
-    const symbol = normalizeSymbol(params.symbol);
+    let decodedSymbol: string;
+    try {
+      decodedSymbol = decodeURIComponent(params.symbol);
+    } catch {
+      return NextResponse.json(
+        { error: "Invalid symbol encoding" },
+        { status: 404, headers: noStoreHeaders }
+      );
+    }
+    
+    const symbol = normalizeSymbol(decodedSymbol);
     if (!isValidMarketSymbol(symbol)) {
       return NextResponse.json(
         { error: "Invalid market symbol" },

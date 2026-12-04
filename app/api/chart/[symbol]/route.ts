@@ -99,7 +99,7 @@ export async function GET(
   { params }: { params: { symbol: string } }
 ) {
   const sp = request.nextUrl.searchParams;
-  const range = sp.get("range") || "1y";
+  const range = (sp.get("range") || "1y").toLowerCase();
   const requestedInterval = sp.get("interval");
   const startParam = parseDateParam(sp.get("startDate"));
   const endParam = parseDateParam(sp.get("endDate"));

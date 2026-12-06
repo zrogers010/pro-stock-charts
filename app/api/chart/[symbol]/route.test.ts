@@ -46,4 +46,12 @@ describe("GET /api/chart/[symbol]", () => {
     expect(opts.period1.toISOString()).toBe("2025-03-01T00:00:00.000Z");
     expect(opts.period2.toISOString()).toBe("2025-04-01T00:00:00.000Z");
   });
+
+  it("normalizes uppercase range values to lowercase", async () => {
+    const res = await call("range=1MO");
+    const body = await res.json();
+    expect(res.status).toBe(200);
+    expect(body.meta.range).toBe("1mo");
+    expect(chart.mock.calls[0][1].interval).toBe("1d");
+  });
 });

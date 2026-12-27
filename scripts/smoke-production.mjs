@@ -17,6 +17,11 @@ const requiredRoutes = [
   { path: "/tools/position-size-calculator", text: "Position Size Calculator" },
   { path: "/tools/risk-reward-calculator", text: "Risk Reward Calculator" },
   { path: "/premium", text: "Premium Research Workflows" },
+  { path: "/options", text: "Options Intelligence", verifyCanonical: true },
+  { path: "/options/calculators", text: "Options Calculators", verifyCanonical: true },
+  { path: "/options/calculators/cash-secured-put", text: "Cash-Secured Put Calculator", verifyCanonical: true, breakeven: "$19.60" },
+  { path: "/options/calculators/covered-call", text: "Covered Call Calculator", verifyCanonical: true, breakeven: "$48.80" },
+  { path: "/methodology/options", text: "Options Calculator Methodology", verifyCanonical: true },
 ];
 
 async function getAvailablePort() {
@@ -134,6 +139,15 @@ async function checkRoute(baseUrl, route) {
     `${route.path} did not return HTML`
   );
   assert(text.includes(route.text), `${route.path} did not include expected text: ${route.text}`);
+  if (route.verifyCanonical) {
+    assert(text.includes(`rel="canonical" href="https://prostockcharts.com${route.path}"`),
+      `${route.path} did not include its canonical URL`);
+  }
+  if (route.breakeven) {
+    const visible = getVisibleText(text);
+    assert(visible.includes("Hypothetical example") && visible.includes(`Breakeven stock price ${route.breakeven}`),
+      `${route.path} did not render the hypothetical fixture`);
+  }
 
   return { response, text };
 }

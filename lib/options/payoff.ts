@@ -26,9 +26,12 @@ type Payoff = {
   reference: bigint;
 };
 
-function evaluateExpiration(payoff: Payoff, price: bigint): ExpirationScenario {
+function evaluateExpiration(
+  payoff: Payoff,
+  price: bigint,
+  modeledAssignment = payoff.strategy === "put" ? price < payoff.strike : price > payoff.strike,
+): ExpirationScenario {
   const { strategy, strike, shares, grossPremium, entryFee, assignmentFee, reference } = payoff;
-  const modeledAssignment = strategy === "put" ? price < strike : price > strike;
   const totalFees = entryFee + (modeledAssignment ? assignmentFee : ZERO);
   const intrinsicPerShare = strategy === "put"
     ? (modeledAssignment ? strike - price : ZERO)
@@ -74,6 +77,13 @@ export function modelExpiration(payoff: Payoff, prices: readonly bigint[]) {
     profitLossAtZero,
     maximumExpirationProfitLoss,
     minimumExpirationProfitLoss,
+    strikePayoff: {
+      price: strike,
+      at: maximumExpirationProfitLoss,
+      // One-sided limits at the strike, for charts that must not connect a fee jump.
+      below: evaluateExpiration(payoff, strike, assignmentOnLinear).profitLoss,
+      above: evaluateExpiration(payoff, strike, !assignmentOnLinear).profitLoss,
+    },
     scenarios: prices.map((price) => evaluateExpiration(payoff, price)),
   };
 }

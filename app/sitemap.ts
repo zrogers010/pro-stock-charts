@@ -10,6 +10,7 @@ import { comparisons } from "@/lib/comparisons";
 import { assetToSlug } from "@/lib/market-pages";
 import { seoReviewedAt } from "@/lib/seo";
 import { popularTickers } from "@/lib/popular-tickers";
+import { optionsPages } from "@/lib/options/pages";
 
 // Force static generation at build time
 export const dynamic = "force-static";
@@ -73,6 +74,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return [
     ...staticRoutes,
+    ...optionsPages.map((path) => ({ url: `${siteUrl}${path}` })),
     ...stockRoutes,
     ...curatedRoutes,
     ...educationRoutes,

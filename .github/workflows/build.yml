@@ -23,6 +23,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Run unit and integration tests
+        run: npm test
+
+      - name: Check TypeScript
+        run: npm run typecheck
+
       - name: Check SEO foundation
         run: npm run seo:check
 
@@ -31,3 +37,6 @@ jobs:
 
       - name: Production smoke checks
         run: npm run smoke:prod
+
+      - name: Check route bundle budgets
+        run: npm run perf:budget

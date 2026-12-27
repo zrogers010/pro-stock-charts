@@ -1,3 +1,5 @@
+import { calculatorPages } from "./options/pages";
+
 export type ResearchTool = {
   slug: string;
   title: string;
@@ -25,5 +27,21 @@ export const researchTools: ResearchTool[] = [
       "Compare planned risk and potential reward from entry price, stop price, target price, and position size.",
     category: "Trade planning",
     href: "/tools/risk-reward-calculator",
+  },
+  {
+    slug: "cash-secured-put",
+    title: calculatorPages.put.title,
+    shortTitle: "Cash-Secured Put",
+    description: calculatorPages.put.description,
+    category: "Options research",
+    href: calculatorPages.put.path,
+  },
+  {
+    slug: "covered-call",
+    title: calculatorPages.call.title,
+    shortTitle: "Covered Call",
+    description: calculatorPages.call.description,
+    category: "Options research",
+    href: calculatorPages.call.path,
   },
 ];

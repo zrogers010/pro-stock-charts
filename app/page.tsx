@@ -290,6 +290,18 @@ export default function HomePage() {
                 risk percentage, entry price, and stop price.
               </p>
             </Link>
+            <Link
+              href="/options"
+              className="block rounded-2xl border border-zinc-800/50 bg-zinc-900/50 p-5 transition-colors hover:border-zinc-600"
+            >
+              <div className="mb-2 text-xs font-semibold uppercase tracking-widest text-blue-400">
+                Manual calculators
+              </div>
+              <h2 className="mb-2 text-xl font-semibold text-white">Options Intelligence</h2>
+              <p className="text-sm leading-relaxed text-zinc-400">
+                Model collateral and expiration outcomes for cash-secured puts and covered calls.
+              </p>
+            </Link>
           </div>
         </section>
 

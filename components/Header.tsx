@@ -44,6 +44,9 @@ export default function Header() {
             <Link href="/tools" className="hover:text-white transition-colors">
               Tools
             </Link>
+            <Link href="/options" className="hover:text-white transition-colors">
+              Options
+            </Link>
             <Link href="/premium" className="hover:text-white transition-colors">
               Premium
             </Link>

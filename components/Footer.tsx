@@ -38,6 +38,9 @@ export default function Footer() {
             <Link href="/tools" className="hover:text-zinc-300">
               Tools
             </Link>
+            <Link href="/options" className="hover:text-zinc-300">
+              Options
+            </Link>
             <Link href="/premium" className="hover:text-zinc-300">
               Premium
             </Link>

@@ -39,6 +39,18 @@ describe("Sitemap", () => {
     }
   });
 
+  it("lists only canonical pages for the manual options release", () => {
+    const optionsUrls = sitemapData.map(({ url }) => url.replace("https://prostockcharts.com", ""))
+      .filter((path) => path.startsWith("/options") || path.startsWith("/methodology/options"));
+    expect(optionsUrls.sort()).toEqual([
+      "/methodology/options",
+      "/options",
+      "/options/calculators",
+      "/options/calculators/cash-secured-put",
+      "/options/calculators/covered-call",
+    ]);
+  });
+
   it("should include several hundred popular tickers", () => {
     const stockPages = sitemapData.filter((e) => e.url.includes("/stock/"));
     expect(stockPages.length).toBeGreaterThanOrEqual(200);

@@ -12,6 +12,9 @@ A fast, modern stock market dashboard with interactive charts, key statistics, f
 - **Company profiles** — sector, industry, HQ, CEO, business summary
 - **Latest news** — headline feed per ticker
 - **Instant search** — type-ahead search for stocks, ETFs, and indices
+- **Research tools** — position size and risk/reward calculators
+
+Options Intelligence discovery notes live in [docs/options-intelligence/README.md](docs/options-intelligence/README.md).
 
 No API keys required for market data — data is fetched server-side from Yahoo Finance. Quotes may be delayed depending on the source and exchange; verify important prices with your broker or data provider.
 

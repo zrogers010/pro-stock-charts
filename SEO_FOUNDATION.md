@@ -39,4 +39,5 @@ Reviewed: 2026-06-07
 - Add richer page-specific Open Graph images later if social previews become important.
 - Add a route migration plan before moving from `/stock/[symbol]` to asset-specific route families.
 - Add real automated browser/metadata tests when the app has a test runner.
+- If Options Intelligence Milestone 1 is approved, add `/options`, calculator, and `/methodology/options` routes without changing the canonical `/stock/[SYMBOL]` rule. Do not index live option-chain pages until data rights are approved.
 

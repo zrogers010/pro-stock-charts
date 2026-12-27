@@ -1,5 +1,25 @@
 # ProStockCharts Roadmap
 
+## Current program: Options Intelligence
+
+Audit date: 2026-12-26  
+Code baseline: `c3d7b84`
+
+The active product program is documented in
+[`docs/options-intelligence/README.md`](docs/options-intelligence/README.md).
+Milestone 0 discovery is complete and awaiting owner review. Do not start
+Milestone 1 implementation until that review is approved.
+
+Safe default for the first public release: options hub plus manual calculators,
+with no live options market data.
+
+The June 2026 stock-page roadmap below is retained as historical context. Much of
+that trust, SEO, tools, and chart work has already shipped.
+
+---
+
+## Historical roadmap (2026-06-06 PDT)
+
 Audit date: 2026-06-06 PDT
 
 ## Current Recommendation

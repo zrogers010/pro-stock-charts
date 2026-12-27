@@ -3,7 +3,7 @@ import { calculatorIndex, optionsHub, optionsMetadata } from "@/lib/options/page
 import Link from "next/link";
 
 const title = "Options Intelligence";
-const description = "Explore the capital, obligations, and downside of cash-secured puts and covered calls with free manual calculators.";
+const description = "Model cash-secured puts, covered calls, rolls, and collateral needs with free manual options calculators.";
 
 export const metadata = optionsMetadata(optionsHub, title, description);
 

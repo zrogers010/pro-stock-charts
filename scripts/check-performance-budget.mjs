@@ -16,6 +16,8 @@ const budgets = [
   { route: "/options/page", maxKb: 380 },
   { route: "/options/calculators/cash-secured-put/page", maxKb: 390 },
   { route: "/options/calculators/covered-call/page", maxKb: 390 },
+  { route: "/options/calculators/position-size/page", maxKb: 390 },
+  { route: "/options/calculators/roll/page", maxKb: 390 },
 ];
 
 if (!existsSync(manifestPath)) {

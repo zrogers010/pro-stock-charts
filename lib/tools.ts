@@ -44,4 +44,20 @@ export const researchTools: ResearchTool[] = [
     category: "Options research",
     href: calculatorPages.call.path,
   },
+  {
+    slug: "roll",
+    title: calculatorPages.roll.title,
+    shortTitle: "Options Roll",
+    description: calculatorPages.roll.description,
+    category: "Options research",
+    href: calculatorPages.roll.path,
+  },
+  {
+    slug: "options-position-size",
+    title: calculatorPages.size.title,
+    shortTitle: "Options Collateral",
+    description: calculatorPages.size.description,
+    category: "Options research",
+    href: calculatorPages.size.path,
+  },
 ];

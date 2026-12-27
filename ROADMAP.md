@@ -1,18 +1,17 @@
 # ProStockCharts Roadmap
 
-## Options Intelligence (proposed)
+## Options Intelligence
 
-The first release would add an `/options` hub and free, manual-input
-calculators for cash-secured puts and covered calls. Each tool would explain
-the capital required, premium, breakeven, and modeled profit or loss at
-expiration, using clearly labeled hypothetical examples. A public methodology
-page would document the formulas, fees, and assumptions.
+Milestone 1 covers an `/options` hub and free, manual-input tools for
+cash-secured puts, covered calls, rolling existing short positions, and
+sizing collateral. The tools use clearly labeled hypothetical examples and
+document their formulas, fees, and assumptions on `/methodology/options`.
 
-The calculators would work without an account or a market-data feed. Release
-checks would cover reference calculations, invalid inputs, keyboard and mobile
-use, and regressions to existing tools and canonical `/stock/[SYMBOL]` pages.
-Roll and collateral-sizing tools could follow. Live option chains and
-screeners are outside this release and require confirmed data display rights.
+The calculators work without an account or a market-data feed. Release
+checks cover reference calculations, invalid inputs, keyboard and mobile use,
+and regressions to existing tools and canonical `/stock/[SYMBOL]` pages.
+Live option chains and screeners are outside Milestone 1 and require
+confirmed data display rights.
 
 ## Historical stock research roadmap
 

@@ -2,7 +2,7 @@ import { CalculatorLinks, MethodologyLink, OptionsShell } from "@/components/opt
 import { calculatorIndex, optionsHub, optionsMetadata } from "@/lib/options/pages";
 
 const title = "Options Calculators";
-const description = "Compare capital requirements, breakeven, and expiration scenarios using prices and fees you enter yourself.";
+const description = "Compare capital requirements, roll cash flow, breakeven, and expiration scenarios using prices and fees you enter.";
 
 export const metadata = optionsMetadata(calculatorIndex, title, description);
 

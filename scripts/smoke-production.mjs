@@ -21,6 +21,11 @@ const requiredRoutes = [
   { path: "/options/calculators", text: "Options Calculators", verifyCanonical: true },
   { path: "/options/calculators/cash-secured-put", text: "Cash-Secured Put Calculator", verifyCanonical: true, breakeven: "$19.60" },
   { path: "/options/calculators/covered-call", text: "Covered Call Calculator", verifyCanonical: true, breakeven: "$48.80" },
+  { path: "/options/calculators/roll", text: "Options Roll Calculator", verifyCanonical: true,
+    fixture: ["Net roll cash flow +$50.00", "Realized P/L on old option −$150.00", "New opening credit (gross) $300.00"] },
+  { path: "/options/calculators/position-size", text: "Options Collateral Sizing Calculator", verifyCanonical: true,
+    fixture: ["Gross strike collateral required $4,000.00", "Maximum whole contracts after opening fees 2",
+      "Cash left after collateral and opening fees $498.00"] },
   { path: "/methodology/options", text: "Options Calculator Methodology", verifyCanonical: true },
 ];
 
@@ -143,10 +148,13 @@ async function checkRoute(baseUrl, route) {
     assert(text.includes(`rel="canonical" href="https://prostockcharts.com${route.path}"`),
       `${route.path} did not include its canonical URL`);
   }
-  if (route.breakeven) {
+  const fixture = route.fixture ?? (route.breakeven ? [`Breakeven stock price ${route.breakeven}`] : null);
+  if (fixture) {
     const visible = getVisibleText(text);
-    assert(visible.includes("Hypothetical example") && visible.includes(`Breakeven stock price ${route.breakeven}`),
-      `${route.path} did not render the hypothetical fixture`);
+    assert(visible.includes("Hypothetical example"), `${route.path} did not label its example`);
+    for (const expected of fixture) {
+      assert(visible.includes(expected), `${route.path} did not render fixture: ${expected}`);
+    }
   }
 
   return { response, text };

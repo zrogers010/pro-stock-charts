@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  calculateScenario, exampleScenario, readScenarioFragment, scenarioFragment,
+  calculateScenario, exampleScenario, MAX_SCENARIO_DAYS, readScenarioFragment, scenarioFragment,
   type ManualScenario, type Strategy,
 } from "@/lib/options/manual-scenario";
 import { STANDARD_MULTIPLIER } from "@/lib/options/calculators";
@@ -28,8 +28,8 @@ const fieldAliases: Record<string, string> = {
   "scenarioPrices.0": "scenarioPrice",
 };
 
-export default function ManualCalculator({ strategy }: { strategy: Strategy }) {
-  const [state, setState] = useState(() => exampleScenario(strategy));
+export default function ManualCalculator({ strategy, demoPreset }: { strategy: Strategy; demoPreset?: ManualScenario }) {
+  const [state, setState] = useState(() => demoPreset ?? exampleScenario(strategy));
   const [source, setSource] = useState<"example" | "shared" | "edited">("example");
   const [status, setStatus] = useState("");
   const [shareUrl, setShareUrl] = useState("");
@@ -43,7 +43,7 @@ export default function ManualCalculator({ strategy }: { strategy: Strategy }) {
         : errors[code];
     }
   }
-  if (horizonError) fieldErrors.days = "Enter 0 to 3,650 whole days, or leave this blank.";
+  if (horizonError) fieldErrors.days = `Enter 0 to ${sharesFormat.format(MAX_SCENARIO_DAYS)} whole days, or leave this blank.`;
 
   useEffect(() => {
     function load(hash: string) {
@@ -76,10 +76,10 @@ export default function ManualCalculator({ strategy }: { strategy: Strategy }) {
     if (window.location.hash.startsWith("#v=")) {
       window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
     }
-    setState(exampleScenario(strategy));
+    setState(demoPreset ?? exampleScenario(strategy));
     setSource("example");
     setShareUrl("");
-    setStatus("Hypothetical example restored.");
+    setStatus(demoPreset ? "Original demo inputs restored." : "Hypothetical example restored.");
   }
 
   async function share() {
@@ -113,6 +113,10 @@ export default function ManualCalculator({ strategy }: { strategy: Strategy }) {
     );
   }
 
+  const sourceLabel = demoPreset
+    ? { example: "Demo snapshot inputs", shared: "Shared demo scenario", edited: "Edited demo scenario" }
+    : { example: "Hypothetical example", shared: "Shared hypothetical scenario", edited: "Hypothetical scenario" };
+
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)]">
       <section aria-labelledby="scenario-inputs" className="min-w-0 space-y-5 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-4 sm:p-6">
@@ -120,7 +124,7 @@ export default function ManualCalculator({ strategy }: { strategy: Strategy }) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="scenario-inputs" className="text-xl font-semibold text-white">Scenario inputs</h2>
             <span className="rounded-full bg-blue-950 px-2.5 py-1 text-xs font-medium text-blue-200">
-              {source === "example" ? "Hypothetical example" : source === "shared" ? "Shared hypothetical scenario" : "Hypothetical scenario"}
+              {sourceLabel[source]}
             </span>
           </div>
           <p className="mt-2 text-sm text-zinc-400">USD · {STANDARD_MULTIPLIER} shares per standard contract · fees are totals for the position.</p>
@@ -131,7 +135,7 @@ export default function ManualCalculator({ strategy }: { strategy: Strategy }) {
             <select className={inputClass} value={state.stockReferenceKind}
               onChange={(event) => setField("stockReferenceKind", event.target.value === "market-price" ? "market-price" : "cost-basis")}>
               <option value="cost-basis">Acquisition cost basis</option>
-              <option value="market-price">Current market reference (manual)</option>
+              <option value="market-price">{demoPreset ? "Scenario market reference (fictional)" : "Current market reference (manual)"}</option>
             </select>
           </label>
         )}
@@ -140,7 +144,9 @@ export default function ManualCalculator({ strategy }: { strategy: Strategy }) {
           {input("strike", "Strike per share ($)")}
           {input("premiumPerShare", "Premium received per share ($)")}
           {input("contracts", "Contracts", true)}
-          {strategy === "call" && input("availableShares", "Eligible shares available", true, "Shares not already committed to another call. Leave blank if unknown.")}
+          {strategy === "call" && input("availableShares", "Eligible shares available", true, demoPreset
+            ? "Enter fictional shares only. Shared links don’t carry share counts."
+            : "Shares not already committed to another call. Leave blank if unknown.")}
           {input("days", "Days to expiration (optional)", true, "Context only; does not change expiration P/L.")}
           {input("entryFee", "Entry fees ($)")}
           {input("assignmentFee", "Assignment fees ($)")}
@@ -148,7 +154,7 @@ export default function ManualCalculator({ strategy }: { strategy: Strategy }) {
         </div>
         <div className="space-y-2 border-t border-zinc-800 pt-4">
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={buttonClass} onClick={reset}>Reset example</button>
+            <button type="button" className={buttonClass} onClick={reset}>{demoPreset ? "Reset to demo inputs" : "Reset example"}</button>
             <button type="button" className={buttonClass} onClick={share} disabled={!result.ok || horizonError}>Copy scenario link</button>
           </div>
           <p className="text-xs leading-relaxed text-zinc-400">Share hypothetical inputs only. Available share counts aren’t included.</p>

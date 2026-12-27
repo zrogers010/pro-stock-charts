@@ -13,6 +13,11 @@ the flag is exactly `1`. The route is not linked from public navigation and
 is excluded from the sitemap. When enabled it sets `noindex, nofollow`; the
 flag is not access control. Leave it unset outside approved previews.
 
+Select a row with an eligible quote and choose **Open in editable demo
+calculator**. The resulting page stays under `/options/demo/chain/` and shows
+the original fictional contract, snapshot, bid, and time separately from the
+editable scenario. Reset restores the fixture inputs.
+
 ## How it works
 
 - `lib/providers/options-demo-provider.ts` supplies a bounded synthetic
@@ -30,12 +35,18 @@ flag is not access control. Leave it unset outside approved previews.
 - `lib/options/demo-payoff.ts` uses the existing expiration-payoff engine to
   model one fictional standard contract at its illustrative bid, with zero fees.
   The selected contract ID and snapshot time remain visible with the results.
-  This is an in-page analysis, not a link that pre-fills the public manual
-  calculators or implies a quote is executable.
+  The editable calculator is gated by the same preview flag. Its path binds
+  to the exact snapshot and contract IDs; a missing snapshot, unknown contract,
+  or ineligible quote returns 404. Calendar days count from the synthetic session
+  date to expiration and do not affect P/L. The covered-call example uses 100
+  fictional shares. Shared links keep the demo path and omit share counts.
+  No public manual calculator is prefilled and no price is executable.
 - `npm test` covers malformed snapshots, contract collisions, precision,
-  timestamp and spread boundaries, and payoff reconciliation.
+  timestamp and spread boundaries, payoff reconciliation, and handoff/share
+  validation.
   `npm run build && npm run smoke:prod` checks the same standalone build
-  with the flag off and on, including default 404, non-indexing, and the fixture.
+  with the flag off and on, including default 404, non-indexing, eligible
+  calculator defaults, and blocked direct links.
 
 ## Before connecting a real provider
 

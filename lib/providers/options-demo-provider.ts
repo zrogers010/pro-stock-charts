@@ -48,3 +48,7 @@ export const demoChainFixture = {
 export function getDemoOptionsChain() {
   return normalizeDemoChain(demoChainFixture);
 }
+
+export function isOptionsChainDemoEnabled() {
+  return process.env.OPTIONS_CHAIN_DEMO === "1";
+}

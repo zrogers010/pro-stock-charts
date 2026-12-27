@@ -2,6 +2,7 @@ import { analyzeCashSecuredPut, analyzeCoveredCall } from "./calculators";
 import { scenarioGrid } from "./presentation";
 
 export type Strategy = "put" | "call";
+export const MAX_SCENARIO_DAYS = 3650;
 export type ManualScenario = {
   strike: string;
   premiumPerShare: string;
@@ -43,7 +44,7 @@ export function calculateScenario(strategy: Strategy, state: ManualScenario) {
   const core = { strike, premiumPerShare, contracts: whole(contracts), entryFee, assignmentFee };
   const prices = scenarioGrid(strike, reference, scenarioPrice);
   const days = whole(state.days);
-  const horizonError = state.days !== "" && (!Number.isInteger(days) || days > 3650);
+  const horizonError = state.days !== "" && (!Number.isInteger(days) || days > MAX_SCENARIO_DAYS);
   if (strategy === "put") {
     return { strategy, horizonError, result: analyzeCashSecuredPut({ ...core, underlyingReference: reference }, prices) };
   }

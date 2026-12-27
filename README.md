@@ -21,7 +21,7 @@ No API keys required for market data — data is fetched server-side from Yahoo 
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) 22 recommended for local development
+- [Node.js](https://nodejs.org/) 22 (matches CI and Docker)
 - npm (comes with Node.js)
 
 ### 1. Clone the repo
@@ -47,7 +47,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ### Run the CI checks locally
 
-The [Build workflow](.github/workflows/build.yml) uses Node.js 20 to match the
+The [Build workflow](.github/workflows/build.yml) uses Node.js 22 to match the
 current Docker image. It runs these checks on pull requests and pushes to
 `main` and does not deploy.
 

@@ -28,6 +28,7 @@ const requiredRoutes = [
       "Cash left after collateral and opening fees $498.00"] },
   { path: "/methodology/options", text: "Options Calculator Methodology", verifyCanonical: true },
 ];
+const demoChainPath = "/options/demo/chain";
 
 async function getAvailablePort() {
   const server = createServer();
@@ -78,7 +79,7 @@ async function prepareStandaloneRuntime() {
   return runtimeDir;
 }
 
-async function startProductionServer(runtimeDir) {
+async function startProductionServer(runtimeDir, { demo = false } = {}) {
   const port = await getAvailablePort();
   const child = spawn(process.execPath, ["server.js"], {
     cwd: runtimeDir,
@@ -86,6 +87,7 @@ async function startProductionServer(runtimeDir) {
       ...process.env,
       HOSTNAME: "127.0.0.1",
       NODE_ENV: "production",
+      OPTIONS_CHAIN_DEMO: demo ? "1" : "0",
       PORT: String(port),
     },
     stdio: ["ignore", "pipe", "pipe"],
@@ -207,6 +209,7 @@ async function run() {
   const externalBaseUrl = process.env.SMOKE_BASE_URL;
   let runtimeDir;
   let child;
+  let demoChild;
   let baseUrl = externalBaseUrl;
 
   try {
@@ -223,8 +226,26 @@ async function run() {
 
     await checkHomepage(baseUrl);
 
+    if (!externalBaseUrl) {
+      const disabled = await fetchText(baseUrl, demoChainPath);
+      assert(disabled.response.status === 404 && !disabled.text.includes("DEMO-ONLY"), "The demo chain must be off by default");
+      const sitemap = await fetchText(baseUrl, "/sitemap.xml");
+      assert(sitemap.response.ok && !sitemap.text.includes(demoChainPath), "The demo chain must not enter the sitemap");
+
+      const demo = await startProductionServer(runtimeDir, { demo: true });
+      demoChild = demo.child;
+      const enabled = await fetchText(demo.baseUrl, demoChainPath);
+      assert(enabled.response.ok, "The opted-in demo chain did not render");
+      assert(/<meta name="robots" content="noindex, nofollow"/.test(enabled.text), "The demo chain must not be indexable");
+      const visible = getVisibleText(enabled.text);
+      for (const expected of ["Demo only — not market data.", "DEMO-ONLY", "Crossed quote", "Gross strike collateral $2,000.00", "Breakeven stock price $19.60"]) {
+        assert(visible.includes(expected), `Demo chain did not render: ${expected}`);
+      }
+    }
+
     console.log(`Production smoke checks passed against ${baseUrl}`);
   } finally {
+    if (demoChild) demoChild.kill();
     if (child) child.kill();
     if (runtimeDir) await rm(runtimeDir, { recursive: true, force: true });
   }

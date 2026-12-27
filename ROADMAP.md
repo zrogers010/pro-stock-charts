@@ -13,6 +13,10 @@ and regressions to existing tools and canonical `/stock/[SYMBOL]` pages.
 Live option chains and screeners are outside Milestone 1 and require
 confirmed data display rights.
 
+Milestone 2 starts with an [opt-in synthetic chain preview](docs/OPTIONS_CHAIN_DEMO.md)
+to exercise quote validation and expiration analysis without acquiring market
+data. Connecting a real provider requires approved display rights and budget.
+
 ## Historical stock research roadmap
 
 Audit date: 2026-06-06 PDT

@@ -48,6 +48,8 @@ describe("Sitemap", () => {
       "/options/calculators",
       "/options/calculators/cash-secured-put",
       "/options/calculators/covered-call",
+      "/options/calculators/position-size",
+      "/options/calculators/roll",
     ]);
   });
 

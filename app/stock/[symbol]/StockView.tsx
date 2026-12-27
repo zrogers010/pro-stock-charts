@@ -15,6 +15,7 @@ import {
 } from "@/lib/format";
 import { getAssetClassLabel } from "@/lib/asset-labels";
 import { getRelatedAssets } from "@/lib/markets";
+import { calculatorPages } from "@/lib/options/pages";
 import { getQuoteDisplayState } from "@/lib/quote-display";
 import type { QuoteData, SummaryData } from "@/lib/stock-data";
 
@@ -267,6 +268,17 @@ export default function StockView({
             </div>
           ))}
         </section>
+
+        {(quote.quoteType === "EQUITY" || quote.quoteType === "ETF") && (
+          <section aria-labelledby="stock-options-research" className="mb-8 rounded-2xl border border-zinc-800/40 bg-zinc-900/35 p-5">
+            <h2 id="stock-options-research" className="text-sm font-semibold text-white">Options calculators</h2>
+            <p className="mt-2 text-sm text-zinc-400">Model hypothetical trades with your own inputs. No option quotes are loaded from this chart.</p>
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-blue-300">
+              <Link className="underline underline-offset-4" href={calculatorPages.put.path}>Cash-secured put calculator</Link>
+              <Link className="underline underline-offset-4" href={calculatorPages.call.path}>Covered call calculator</Link>
+            </div>
+          </section>
+        )}
 
         {/* ── Stats + Company ──────────────────────────────────── */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">

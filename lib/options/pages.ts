@@ -16,10 +16,20 @@ export const calculatorPages = {
     title: "Covered Call Calculator",
     description: "Model a short call against shares you set aside. Compare combined expiration P/L with holding the shares alone.",
   },
+  roll: {
+    path: `${calculatorIndex}/roll`,
+    title: "Options Roll Calculator",
+    description: "Separate the cash flow of a hypothetical short-option roll from realized P/L on the option you close.",
+  },
+  size: {
+    path: `${calculatorIndex}/position-size`,
+    title: "Options Collateral Sizing Calculator",
+    description: "Estimate the whole cash-secured put or covered call contracts that hypothetical cash or uncommitted shares can support.",
+  },
 } as const;
 
 export const optionsPages = [
-  optionsHub, calculatorIndex, calculatorPages.put.path, calculatorPages.call.path, methodologyPath,
+  optionsHub, calculatorIndex, ...Object.values(calculatorPages).map(({ path }) => path), methodologyPath,
 ];
 
 export function optionsMetadata(path: string, title: string, description: string): Metadata {

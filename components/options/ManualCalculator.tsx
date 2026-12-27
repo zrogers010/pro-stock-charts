@@ -6,11 +6,10 @@ import {
   type ManualScenario, type Strategy,
 } from "@/lib/options/manual-scenario";
 import { STANDARD_MULTIPLIER } from "@/lib/options/calculators";
-import type { Breakeven, ExpirationScenario } from "@/lib/options/payoff";
+import type { Breakeven } from "@/lib/options/payoff";
 import { formatRatio, formatUsd } from "@/lib/options/presentation";
-import PayoffChart from "./PayoffChart";
+import ExpirationScenarios, { Breakevens, OptionMetrics, type ExpirationData } from "./ExpirationScenarios";
 
-const zero = BigInt(0);
 const sharesFormat = new Intl.NumberFormat("en-US");
 const inputClass = "w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400";
 const buttonClass = "rounded-lg border border-zinc-700 px-3 py-2 text-sm font-medium text-zinc-100 hover:bg-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400 disabled:cursor-not-allowed disabled:opacity-50";
@@ -188,73 +187,26 @@ export default function ManualCalculator({ strategy }: { strategy: Strategy }) {
   );
 }
 
-type ResultsData = {
+type ResultsData = ExpirationData & {
   grossPremium: bigint;
   netEntryPremium: bigint;
   breakevens: Breakeven[];
   maximumExpirationProfitLoss: bigint;
   minimumExpirationProfitLoss: bigint;
-  profitLossAtZero: bigint;
-  strikePayoff: { price: bigint; at: bigint; below: bigint; above: bigint };
-  scenarios: (ExpirationScenario & { stockOnlyProfitLoss?: bigint })[];
 };
 
-function Breakevens({ values }: { values: Breakeven[] }) {
-  if (values.length === 0) return "No exact breakeven";
-  return values.map((value, i) => <span className="block" key={i}>
-    {value.kind === "point"
-      ? formatUsd(value.price.numerator, false, value.price.denominator)
-      : `${value.includesFrom ? "At or above" : "Above"} ${formatUsd(value.from)}`}
-  </span>);
-}
-
 function Results({ data, metrics, stockOnly = false }: { data: ResultsData; metrics: [string, ReactNode][]; stockOnly?: boolean }) {
-  const customPrice = data.scenarios[0].price;
-  const rows = Array.from(new Map(data.scenarios.map((row) => [row.price, row])).values())
-    .sort((a, b) => a.price < b.price ? -1 : a.price > b.price ? 1 : 0);
   return (
     <>
-      <dl className="grid gap-2 min-[380px]:grid-cols-2">
-        {([
-          ...metrics,
-          ["Gross premium", formatUsd(data.grossPremium)],
-          ["Net premium after entry fees", formatUsd(data.netEntryPremium, true)],
-          ["Breakeven stock price", <Breakevens values={data.breakevens} />],
-          ["Highest modeled expiration P/L", formatUsd(data.maximumExpirationProfitLoss, true)],
-          ["Lowest modeled expiration P/L", formatUsd(data.minimumExpirationProfitLoss, true)],
-        ] as [string, ReactNode][]).map(([label, value]) => (
-          <div key={label} className="min-w-0 rounded-lg bg-zinc-950/75 p-3">
-            <dt className="text-xs leading-relaxed text-zinc-400">{label}</dt>
-            <dd className="mt-1 break-words font-semibold tabular-nums text-zinc-100">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <PayoffChart strike={data.strikePayoff} atZero={data.profitLossAtZero} lastScenario={rows[rows.length - 1].price} />
-      <div tabIndex={0} role="region" aria-label="Scrollable expiration scenarios"
-        className="overflow-x-auto rounded-lg border border-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400">
-        <table className="w-full text-left text-xs tabular-nums sm:text-sm">
-          <caption className="px-3 py-2 text-left font-semibold text-white">Expiration scenarios</caption>
-          <thead className="bg-zinc-950 text-xs text-zinc-300">
-            <tr>
-              <th scope="col" className="p-2.5">Stock price</th>
-              <th scope="col" className="p-2.5">Position P/L</th>
-              {stockOnly && <th scope="col" className="p-2.5">Stock-only P/L</th>}
-              <th scope="col" className="p-2.5">Modeled assignment</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => <tr key={row.price.toString()} className={`border-t border-zinc-800 ${row.price === customPrice ? "bg-blue-950/40" : ""}`}>
-              <th scope="row" className="whitespace-nowrap p-2.5 font-medium text-zinc-100">
-                {formatUsd(row.price)}
-                {row.price === customPrice && <span className="block text-xs text-blue-200">Your scenario</span>}
-              </th>
-              <td className={`p-2.5 ${row.profitLoss < zero ? "text-red-300" : "text-zinc-100"}`}>{formatUsd(row.profitLoss, true)}</td>
-              {stockOnly && <td className="p-2.5 text-zinc-200">{row.stockOnlyProfitLoss !== undefined && formatUsd(row.stockOnlyProfitLoss, true)}</td>}
-              <td className="p-2.5 text-zinc-300">{row.modeledAssignment ? "Yes" : "No"}</td>
-            </tr>)}
-          </tbody>
-        </table>
-      </div>
+      <OptionMetrics metrics={[
+        ...metrics,
+        ["Gross premium", formatUsd(data.grossPremium)],
+        ["Net premium after entry fees", formatUsd(data.netEntryPremium, true)],
+        ["Breakeven stock price", <Breakevens values={data.breakevens} />],
+        ["Highest modeled expiration P/L", formatUsd(data.maximumExpirationProfitLoss, true)],
+        ["Lowest modeled expiration P/L", formatUsd(data.minimumExpirationProfitLoss, true)],
+      ]} />
+      <ExpirationScenarios data={data} stockOnly={stockOnly} />
     </>
   );
 }

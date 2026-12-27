@@ -3,7 +3,7 @@ import { calculatorPages, methodologyPath, optionsHub, optionsMetadata } from "@
 import Link from "next/link";
 
 const title = "Options Calculator Methodology";
-const description = "How ProStockCharts calculates premium, collateral, breakeven, and expiration profit or loss for cash-secured puts and covered calls.";
+const description = "How ProStockCharts calculates options premium, collateral, breakeven, expiration payoff, and cash flow and realized P/L on a roll.";
 
 export const metadata = optionsMetadata(methodologyPath, title, description);
 const link = "text-blue-300 underline underline-offset-4";
@@ -59,6 +59,46 @@ export default function MethodologyPage() {
             combined position is capped at $620 profit. A $40 stock price at expiration gives an $880 loss.
           </p>
           <Link className={link} href={calculatorPages.call.path}>Use the covered call calculator</Link>
+        </section>
+        <section className="space-y-3">
+          <h2 className={heading}>Rolling a short option</h2>
+          <p>
+            A roll buys to close a still-open option and sells to open a different one. Both legs must use the same
+            underlying, strategy and number of standard contracts. An expired or assigned option cannot be closed
+            in this model. A covered-call replacement requires enough eligible shares once the old call is closed.
+          </p>
+          <p>
+            Net roll cash flow is the new opening credit minus the buy-to-close debit, the close fee and the new
+            opening fee. The old option’s realized P/L instead subtracts the buy-to-close debit and the old
+            opening and closing fees from the original premium. The new credit is not realized profit.
+            For example, with $100 originally received, a $250 debit to close and a $300 new credit, with no fees,
+            net cash flow is +$50, the old option realizes a $150 loss and the replacement remains open.
+          </p>
+          <p>
+            The replacement payoff uses only the new strike, premium, fees and (for covered calls) the manual stock
+            reference. For a put, the modeled stock cost if assigned is the replacement strike less net opening
+            credit per share, plus any modeled assignment fee per share. For a covered call, the displayed stock
+            reference after premium subtracts only net replacement opening credit per share; it isn’t a tax basis.
+            The difference in calendar days uses the same starting date for both legs and does not measure the
+            chance of assignment.
+          </p>
+          <Link className={link} href={calculatorPages.roll.path}>Use the options roll calculator</Link>
+        </section>
+        <section className="space-y-3">
+          <h2 className={heading}>Collateral position sizing</h2>
+          <p>
+            For puts, gross collateral is strike times deliverable shares. Maximum whole contracts are available
+            cash divided by gross collateral plus opening fee per contract, rounded down. Premium does not
+            increase that capacity. For example, $4,500 of available cash, a $20 strike, and a $1 opening fee per
+            contract can support two contracts, with $498 left after $4,000 collateral and $2 of opening fees.
+          </p>
+          <p>
+            For calls, divide eligible shares by 100 and round down. The manual stock reference values the shares,
+            not additional cash collateral. Fees are shown separately and are not part of the share capacity check.
+            The sizing payoff is shown only when the requested size is backed and a premium is provided; it assumes
+            no assignment fee. Shared scenarios omit available cash and eligible share counts.
+          </p>
+          <Link className={link} href={calculatorPages.size.path}>Use the options collateral sizing calculator</Link>
         </section>
         <section className="space-y-3">
           <h2 className={heading}>Breakeven, assignment, and limitations</h2>

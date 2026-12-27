@@ -15,7 +15,8 @@ confirmed data display rights.
 
 Milestone 2 starts with an [opt-in synthetic chain preview](docs/OPTIONS_CHAIN_DEMO.md)
 to exercise quote validation and expiration analysis without acquiring market
-data. Connecting a real provider requires approved display rights and budget.
+data. The [provider readiness checklist](docs/OPTIONS_DATA_READINESS.md)
+covers display rights, budget, sample reconciliation, and release gates.
 
 ## Historical stock research roadmap
 

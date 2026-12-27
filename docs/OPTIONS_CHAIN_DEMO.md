@@ -50,11 +50,6 @@ editable scenario. Reset restores the fixture inputs.
 
 ## Before connecting a real provider
 
-Approve a data budget, service level (end of day, delayed, or real-time), and
-written rights for the intended display, caching, retention, derived metrics
-and attribution, including applicable exchange obligations. Confirm sample
-contract and quote data before implementation of a real chain. A future adapter
-must separately define session/freshness policies, supported instruments,
-request and cache limits, and provider failure behavior. It must not fall back
-to demo values. No additional service or data purchase is required for this
-preview.
+See the [options data pilot readiness checklist](OPTIONS_DATA_READINESS.md)
+for the written rights, budget, sample reconciliation, and release decisions.
+No additional service or data purchase is required for this preview.

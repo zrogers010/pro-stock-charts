@@ -1,7 +1,9 @@
 import DemoChainPreview from "@/components/options/DemoChainPreview";
 import { MethodologyLink, OptionsShell } from "@/components/options/OptionsPages";
+import { resolveDemoContract } from "@/lib/options/demo-payoff";
+import { demoChainPath, demoRobots } from "@/lib/options/demo-routes";
 import { optionsHub, optionsMetadata } from "@/lib/options/pages";
-import { getDemoOptionsChain } from "@/lib/providers/options-demo-provider";
+import { getDemoOptionsChain, isOptionsChainDemoEnabled } from "@/lib/providers/options-demo-provider";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -10,13 +12,16 @@ const description = "Inspect fictional options contracts, quote quality and expi
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  ...optionsMetadata("/options/demo/chain", title, description),
-  robots: { index: false, follow: false, googleBot: { index: false, follow: false } },
+  ...optionsMetadata(demoChainPath, title, description),
+  robots: demoRobots,
 };
 
-export default function DemoChainPage() {
-  if (process.env.OPTIONS_CHAIN_DEMO !== "1") notFound();
+export default function DemoChainPage({ searchParams }: {
+  searchParams: { snapshot?: string | string[]; contract?: string | string[] };
+}) {
+  if (!isOptionsChainDemoEnabled()) notFound();
   const snapshot = getDemoOptionsChain();
+  const contract = snapshot && resolveDemoContract(snapshot, searchParams.snapshot, searchParams.contract);
 
   return (
     <OptionsShell title={title} description={description} back={{ href: optionsHub, label: "Options Intelligence" }}>
@@ -24,7 +29,7 @@ export default function DemoChainPage() {
         <strong>Demo only — not market data.</strong> The symbol, prices, timestamps and contract terms are fictional.
         There are no live or delayed quotes and no trades can be placed here.
       </p>
-      {snapshot ? <DemoChainPreview snapshot={snapshot} /> : (
+      {snapshot ? <DemoChainPreview key={contract?.id ?? snapshot.snapshotId} snapshot={snapshot} initialContractId={contract?.id} /> : (
         <p role="status" className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4 text-sm text-zinc-300">
           The synthetic fixture is unavailable. No substitute quotes are shown.
         </p>

@@ -19,6 +19,7 @@ const budgets = [
   { route: "/options/calculators/position-size/page", maxKb: 390 },
   { route: "/options/calculators/roll/page", maxKb: 390 },
   { route: "/options/demo/chain/page", maxKb: 390 },
+  { route: "/options/demo/chain/[snapshotId]/[contractId]/page", maxKb: 390 },
 ];
 
 if (!existsSync(manifestPath)) {

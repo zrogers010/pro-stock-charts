@@ -2,8 +2,10 @@
 
 import { assessDemoQuote, type DemoChainSnapshot, type QuoteFlag } from "@/lib/options/chain";
 import { analyzeDemoContract } from "@/lib/options/demo-payoff";
+import { demoCalculatorPath } from "@/lib/options/demo-routes";
 import { parseUsd } from "@/lib/options/money";
 import { formatRatio, formatUsd } from "@/lib/options/presentation";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import ExpirationScenarios, { Breakevens, OptionMetrics } from "./ExpirationScenarios";
 
@@ -34,12 +36,12 @@ function Timestamp({ value, withDate = false }: { value: string | null; withDate
   return <time dateTime={value} title={value}>{withDate && `${value.slice(0, 10)} `}{value.slice(11, 19)} UTC</time>;
 }
 
-export default function DemoChainPreview({ snapshot }: { snapshot: DemoChainSnapshot }) {
+export default function DemoChainPreview({ snapshot, initialContractId }: { snapshot: DemoChainSnapshot; initialContractId?: string }) {
   const expiries = Array.from(new Set(snapshot.contracts.map(({ expiry }) => expiry)));
-  const [expiry, setExpiry] = useState(expiries[0] ?? "");
+  const [expiry, setExpiry] = useState(() => snapshot.contracts.find(({ id }) => id === initialContractId)?.expiry ?? expiries[0] ?? "");
   const [side, setSide] = useState("all");
   const [qualityFilter, setQualityFilter] = useState("all");
-  const [selectedId, setSelectedId] = useState("");
+  const [selectedId, setSelectedId] = useState(initialContractId ?? "");
   const detailHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (selectedId) detailHeading.current?.focus();
@@ -158,6 +160,10 @@ export default function DemoChainPreview({ snapshot }: { snapshot: DemoChainSnap
             {analysis.right === "call" && " The example assumes 100 eligible shares valued at the synthetic underlying price."}
             {" "}This is not a market quote or an executable price.
           </p>
+          <Link className={`${textLink} inline-block text-sm`}
+            href={demoCalculatorPath(snapshot.snapshotId, selected.contract.id)}>
+            Open in editable demo calculator
+          </Link>
           <OptionMetrics metrics={[
             ["Gross illustrative premium", formatUsd(analysis.data.grossPremium)],
             analysis.right === "put" ? ["Gross strike collateral", formatUsd(analysis.data.grossCollateral)]

@@ -29,6 +29,12 @@ const requiredRoutes = [
   { path: "/methodology/options", text: "Options Calculator Methodology", verifyCanonical: true },
 ];
 const demoChainPath = "/options/demo/chain";
+const demoCalculatorRoutes = [
+  { path: `${demoChainPath}/demo-chain-v1/demo-jan18-put-20`, text: "Cash-Secured Put Demo Calculator",
+    fixture: ["Demo snapshot inputs", "Original illustrative bid $0.40", "Gross strike collateral $2,000.00", "Breakeven stock price $19.60"] },
+  { path: `${demoChainPath}/demo-chain-v1/demo-jan25-call-22`, text: "Covered Call Demo Calculator",
+    fixture: ["Demo snapshot inputs", "Original illustrative bid $0.95", "Covered shares 100", "Breakeven stock price $20.05"] },
+];
 
 async function getAvailablePort() {
   const server = createServer();
@@ -227,8 +233,10 @@ async function run() {
     await checkHomepage(baseUrl);
 
     if (!externalBaseUrl) {
-      const disabled = await fetchText(baseUrl, demoChainPath);
-      assert(disabled.response.status === 404 && !disabled.text.includes("DEMO-ONLY"), "The demo chain must be off by default");
+      for (const path of [demoChainPath, ...demoCalculatorRoutes.map((route) => route.path)]) {
+        const disabled = await fetchText(baseUrl, path);
+        assert(disabled.response.status === 404 && !disabled.text.includes("DEMO-ONLY"), `${path} must be off by default`);
+      }
       const sitemap = await fetchText(baseUrl, "/sitemap.xml");
       assert(sitemap.response.ok && !sitemap.text.includes(demoChainPath), "The demo chain must not enter the sitemap");
 
@@ -241,6 +249,30 @@ async function run() {
       for (const expected of ["Demo only — not market data.", "DEMO-ONLY", "Crossed quote", "Gross strike collateral $2,000.00", "Breakeven stock price $19.60"]) {
         assert(visible.includes(expected), `Demo chain did not render: ${expected}`);
       }
+      assert(enabled.text.includes(`href="${demoCalculatorRoutes[0].path}"`), "Eligible demo contract is missing the calculator link");
+
+      for (const route of demoCalculatorRoutes) {
+        const shown = await fetchText(demo.baseUrl, route.path);
+        const text = getVisibleText(shown.text);
+        assert(shown.response.ok && text.includes(route.text) && text.includes("Demo only — not market data."), `${route.path} did not render its labeled demo`);
+        assert(/<meta name="robots" content="noindex, nofollow"/.test(shown.text), `${route.path} must not be indexable`);
+        for (const expected of route.fixture) {
+          assert(text.includes(expected), `${route.path} did not render: ${expected}`);
+        }
+      }
+      for (const path of [
+        `${demoChainPath}/demo-chain-v0/demo-jan18-put-20`,
+        `${demoChainPath}/demo-chain-v1/demo-jan18-put-21`,
+        `${demoChainPath}/demo-chain-v1/demo-jan18-put-22-adjusted`,
+        `${demoChainPath}/demo-chain-v1/not-a-contract`,
+      ]) {
+        const blocked = await fetchText(demo.baseUrl, path);
+        assert(blocked.response.status === 404, `${path} must not allow a calculator handoff`);
+      }
+      const returned = await fetchText(demo.baseUrl, `${demoChainPath}?snapshot=demo-chain-v1&contract=demo-jan25-call-22`);
+      assert(returned.text.includes(`href="${demoCalculatorRoutes[1].path}"`) &&
+        getVisibleText(returned.text).includes("Demo contract: $22.00 call · 2030-01-25"),
+      "The chain did not restore the validated returning contract");
     }
 
     console.log(`Production smoke checks passed against ${baseUrl}`);

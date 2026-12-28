@@ -8,7 +8,7 @@ ProStockCharts implements a permanent redirect from `www.prostockcharts.com` to 
 
 ### Application-Level (Next.js Middleware)
 
-The redirect and HSTS headers are handled by Next.js middleware (`middleware.ts`), which ensures they travel with the application regardless of deployment environment:
+The redirect and HSTS headers are handled by Next.js Proxy (`proxy.ts`), which ensures they travel with the application regardless of deployment environment:
 
 - **www → apex**: HTTP 308 permanent redirect that preserves request method
 - **HSTS**: `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`
@@ -18,7 +18,7 @@ The redirect and HSTS headers are handled by Next.js middleware (`middleware.ts`
 
 ### Reverse Proxy Configuration (Optional)
 
-If you're running behind a reverse proxy (nginx, Caddy, etc.), you can also implement the redirect at the proxy level for slightly better performance. The middleware will still work as a fallback.
+If you're running behind a separate reverse proxy (nginx, Caddy, etc.), you can also implement the redirect there for slightly better performance. The application still handles it as a fallback.
 
 #### Nginx Configuration
 
@@ -287,13 +287,13 @@ strict-transport-security: max-age=63072000; includeSubDomains; preload
 ### HSTS Not Working
 
 1. **HTTPS required**: HSTS only applies to HTTPS connections
-2. **Check middleware**: Ensure `middleware.ts` exists and is not being excluded
+2. **Check application proxy**: Ensure `proxy.ts` exists and is not being excluded
 3. **Check proxy headers**: If behind a proxy, ensure `X-Forwarded-Proto` is set
 
 ### www Redirect Not Working
 
-1. **Check middleware**: Ensure `middleware.ts` exists at project root
-2. **Check Host header**: The middleware uses the `Host` header to detect www
+1. **Check application proxy**: Ensure `proxy.ts` exists at project root
+2. **Check Host header**: The application proxy uses the `Host` header to detect www
 3. **DNS required**: Ensure www.prostockcharts.com DNS record exists
 4. **SSL certificate**: Ensure certificate covers www subdomain
 

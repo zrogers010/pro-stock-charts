@@ -1,16 +1,17 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-export function middleware(request: NextRequest) {
-  const { pathname, search } = request.nextUrl;
+export function proxy(request: NextRequest) {
   const host = request.headers.get("host") || "";
 
   // Redirect www to apex domain
   if (host.startsWith("www.")) {
     const apexDomain = host.replace(/^www\./, "");
     const redirectUrl = new URL(request.url);
+    // Next's internal request URL can include the container's listening port.
+    redirectUrl.port = "";
     redirectUrl.host = apexDomain;
-    
+
     return NextResponse.redirect(redirectUrl, {
       status: 308, // Permanent redirect that preserves HTTP method
       headers: {
@@ -21,11 +22,11 @@ export function middleware(request: NextRequest) {
 
   // Add security headers to all responses
   const response = NextResponse.next();
-  
+
   // Only add HSTS on HTTPS (check x-forwarded-proto for proxied requests)
   const protocol = request.headers.get("x-forwarded-proto") || "";
   const isHttps = protocol === "https" || request.url.startsWith("https://");
-  
+
   if (isHttps) {
     response.headers.set(
       "Strict-Transport-Security",

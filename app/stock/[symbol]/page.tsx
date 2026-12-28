@@ -13,13 +13,14 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({
   params,
 }: {
-  params: { symbol: string };
+  params: Promise<{ symbol: string }>;
 }): Promise<Metadata> {
+  const { symbol: routeSymbol } = await params;
   let decodedSymbol: string;
   try {
-    decodedSymbol = fullyDecodeSymbol(params.symbol);
+    decodedSymbol = fullyDecodeSymbol(routeSymbol);
   } catch {
-    decodedSymbol = params.symbol;
+    decodedSymbol = routeSymbol;
   }
   const symbol = decodedSymbol.toUpperCase();
   const snapshot = await fetchStockSnapshot(symbol);
@@ -52,17 +53,18 @@ export async function generateMetadata({
   };
 }
 
-export default function StockPage({
+export default async function StockPage({
   params,
 }: {
-  params: { symbol: string };
+  params: Promise<{ symbol: string }>;
 }) {
-  const decodedSymbol = fullyDecodeSymbol(params.symbol);
+  const { symbol: routeSymbol } = await params;
+  const decodedSymbol = fullyDecodeSymbol(routeSymbol);
   const symbol = decodedSymbol.toUpperCase();
   const correctEncoded = encodeURIComponent(symbol);
   
-  // Redirect only if params.symbol doesn't match the canonical encoded form
-  if (params.symbol !== correctEncoded) {
+  // Redirect only if the route parameter doesn't match the canonical encoded form.
+  if (routeSymbol !== correctEncoded) {
     permanentRedirect(`/stock/${correctEncoded}`);
   }
 

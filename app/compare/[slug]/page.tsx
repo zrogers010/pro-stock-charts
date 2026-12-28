@@ -20,9 +20,10 @@ export function generateStaticParams() {
 export async function generateMetadata({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
-  const comparison = getComparison(params.slug);
+  const { slug } = await params;
+  const comparison = getComparison(slug);
   if (!comparison) return {};
 
   return {
@@ -136,9 +137,10 @@ function QuoteCard({ snapshot }: { snapshot: ComparisonSnapshot }) {
 export default async function ComparisonPage({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }) {
-  const comparison = getComparison(params.slug);
+  const { slug } = await params;
+  const comparison = getComparison(slug);
   if (!comparison) notFound();
 
   const [left, right] = await fetchComparisonSnapshots(comparison);

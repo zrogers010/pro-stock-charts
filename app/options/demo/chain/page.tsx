@@ -16,12 +16,13 @@ export const metadata: Metadata = {
   robots: demoRobots,
 };
 
-export default function DemoChainPage({ searchParams }: {
-  searchParams: { snapshot?: string | string[]; contract?: string | string[] };
+export default async function DemoChainPage({ searchParams }: {
+  searchParams: Promise<{ snapshot?: string | string[]; contract?: string | string[] }>;
 }) {
   if (!isOptionsChainDemoEnabled()) notFound();
+  const { snapshot: snapshotId, contract: contractId } = await searchParams;
   const snapshot = getDemoOptionsChain();
-  const contract = snapshot && resolveDemoContract(snapshot, searchParams.snapshot, searchParams.contract);
+  const contract = snapshot && resolveDemoContract(snapshot, snapshotId, contractId);
 
   return (
     <OptionsShell title={title} description={description} back={{ href: optionsHub, label: "Options Intelligence" }}>

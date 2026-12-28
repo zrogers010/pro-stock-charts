@@ -16,18 +16,20 @@ export async function generateStaticParams() {
   }));
 }
 
-export function generateMetadata({ params }: { params: { assetSlug: string } }) {
-  return getCuratedAssetMetadata(hubSlug, params.assetSlug);
+export async function generateMetadata({ params }: { params: Promise<{ assetSlug: string }> }) {
+  const { assetSlug } = await params;
+  return getCuratedAssetMetadata(hubSlug, assetSlug);
 }
 
-export default function CryptoCuratedPage({
+export default async function CryptoCuratedPage({
   params,
 }: {
-  params: { assetSlug: string };
+  params: Promise<{ assetSlug: string }>;
 }) {
-  const match = getCuratedAsset(hubSlug, params.assetSlug);
+  const { assetSlug } = await params;
+  const match = getCuratedAsset(hubSlug, assetSlug);
   if (!match) notFound();
-  const jsonLd = curatedAssetJsonLd(hubSlug, params.assetSlug);
+  const jsonLd = curatedAssetJsonLd(hubSlug, assetSlug);
 
   return (
     <>

@@ -25,11 +25,12 @@ function UtcTime({ iso }: { iso: string }) {
   return <time dateTime={iso}>{iso.slice(0, 10)} {iso.slice(11, 19)} UTC</time>;
 }
 
-export default function DemoCalculatorPage({ params }: { params: { snapshotId: string; contractId: string } }) {
+export default async function DemoCalculatorPage({ params }: { params: Promise<{ snapshotId: string; contractId: string }> }) {
   if (!isOptionsChainDemoEnabled()) notFound();
   const snapshot = getDemoOptionsChain();
   if (!snapshot) notFound();
-  const preset = demoCalculatorPreset(snapshot, params.snapshotId, params.contractId);
+  const { snapshotId, contractId } = await params;
+  const preset = demoCalculatorPreset(snapshot, snapshotId, contractId);
   if (!preset) notFound();
   const { contract, input } = preset;
 

@@ -33,15 +33,15 @@ export function demoCalculatorPreset(snapshot: DemoChainSnapshot, snapshotId: un
 }
 
 /** Reuse the manual calculator engine with one fictional contract, zero fees and no holdings lookup. */
-export function analyzeDemoContract(snapshot: DemoChainSnapshot, contractId: string) {
+export function analyzeDemoContract(snapshot: DemoChainSnapshot, contractId: string, scenarioPrice?: string) {
   const preset = demoCalculatorPreset(snapshot, snapshot.snapshotId, contractId);
   if (!preset) return null;
   const { contract, input } = preset;
-  const analysis = calculateScenario(contract.right, input);
+  const analysis = calculateScenario(contract.right, { ...input, scenarioPrice: scenarioPrice ?? input.scenarioPrice });
   if (analysis.horizonError || !analysis.result.ok) return null;
   if (analysis.strategy === "put") {
-    return { right: "put" as const, bid: input.premiumPerShare, data: analysis.result.value };
+    return { contract, right: "put" as const, bid: input.premiumPerShare, data: analysis.result.value };
   }
   const data = analysis.result.value;
-  return data.coverage === "confirmed-in-model" ? { right: "call" as const, bid: input.premiumPerShare, data } : null;
+  return data.coverage === "confirmed-in-model" ? { contract, right: "call" as const, bid: input.premiumPerShare, data } : null;
 }

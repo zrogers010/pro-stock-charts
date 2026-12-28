@@ -24,9 +24,13 @@ const requiredRoutes = [
   { path: "/options/calculators/position-size", text: "Options Collateral Sizing Calculator", verifyCanonical: true,
     fixture: ["Gross strike collateral required $4,000.00", "Maximum whole contracts after opening fees 2",
       "Cash left after collateral and opening fees $498.00"] },
+  { path: "/options/calculators/wheel", text: "Options Wheel Simulator", verifyCanonical: true,
+    fixture: ["Gross put collateral (before fees) $2,000.00", "Days holding shares after put assignment 21",
+      "Modeled realized P/L +$288.00", "Total modeled episode P/L +$288.00"] },
   { path: "/methodology/options", text: "Options Calculator Methodology", verifyCanonical: true },
 ];
 const demoChainPath = "/options/demo/chain";
+const demoScreenerPath = "/options/demo/screener";
 const demoCalculatorRoutes = [
   { path: `${demoChainPath}/demo-chain-v1/demo-jan18-put-20`, text: "Cash-Secured Put Demo Calculator",
     fixture: ["Demo snapshot inputs", "Original illustrative bid $0.40", "Gross strike collateral $2,000.00", "Breakeven stock price $19.60"] },
@@ -166,10 +170,12 @@ async function checkWwwRedirect(baseUrl) {
 
 async function checkDemo(baseUrl, expectedEnabled) {
   const sitemap = await fetchText(baseUrl, "/sitemap.xml");
-  assert(sitemap.response.ok && !sitemap.text.includes(demoChainPath), "The demo chain must not enter the sitemap");
+  assert(sitemap.response.ok && !sitemap.text.includes("/options/demo/"), "Demo routes must not enter the sitemap");
+  const hub = await fetchText(baseUrl, "/options");
+  assert(hub.response.ok && !hub.text.includes("/options/demo/"), "The public options hub must not link to demo routes");
 
   if (!expectedEnabled) {
-    for (const path of [demoChainPath, ...demoCalculatorRoutes.map((route) => route.path)]) {
+    for (const path of [demoChainPath, demoScreenerPath, ...demoCalculatorRoutes.map((route) => route.path)]) {
       const { response, text } = await fetchText(baseUrl, path);
       assert(response.status === 404 && !text.includes("DEMO-ONLY"),
         `${path} must be off (expected 404; got ${response.status})`);
@@ -185,6 +191,33 @@ async function checkDemo(baseUrl, expectedEnabled) {
     assert(visible.includes(expected), `Demo chain did not render: ${expected}`);
   }
   assert(enabled.text.includes(`href="${demoCalculatorRoutes[0].path}"`), "Eligible demo contract is missing the calculator link");
+  const comparison = enabled.text.match(/<section\b[^>]*aria-labelledby="demo-expiration-comparison"[^>]*>([\s\S]*?)<\/section>/);
+  assert(comparison, "The synthetic expiration comparison did not render");
+  const comparisonText = getVisibleText(comparison[1]);
+  for (const expected of [
+    "2030-01-18 $20.00 put", "2030-01-25 $20.00 put",
+    "Gross strike collateral $2,000.00 $2,000.00",
+    "Breakeven stock price $19.60 $19.35",
+    "Expiration P/L at this price +$40.00 +$65.00",
+  ]) {
+    assert(comparisonText.includes(expected), `Demo comparison did not render: ${expected}`);
+  }
+  const shared = await fetchText(baseUrl, `${demoChainPath}?comparison=call&price=25`);
+  assert(shared.response.ok && getVisibleText(shared.text).includes("Expiration P/L at this price +$160.00 +$195.00"),
+    "A shared comparison must restore the strategy and scenario price");
+
+  const screened = await fetchText(baseUrl, `${demoScreenerPath}?right=call&expiry=2030-01-25&maxSpread=10`);
+  const screenedText = getVisibleText(screened.text);
+  assert(screened.response.ok && /<meta name="robots" content="noindex, nofollow"/.test(screened.text), "The synthetic screener must render only as a non-indexable demo");
+  for (const expected of ["Matched 1 of 2 synthetic contracts", "Wide spread: 1", "Event coverage: unknown", "−$325.00"]) {
+    assert(screenedText.includes(expected), `Synthetic screener did not render: ${expected}`);
+  }
+  assert(screened.text.includes(`href="${demoCalculatorRoutes[1].path}"`) &&
+    !screened.text.includes(`href="${demoChainPath}/demo-chain-v1/demo-jan25-call-23"`),
+  "The screener must link eligible contracts only");
+  const invalidFilter = await fetchText(baseUrl, `${demoScreenerPath}?right=put&right=call`);
+  assert(invalidFilter.response.ok && getVisibleText(invalidFilter.text).includes("Correct the filters above to see results."),
+    "Duplicate filters must not silently broaden screener results");
 
   for (const route of demoCalculatorRoutes) {
     const shown = await fetchText(baseUrl, route.path);

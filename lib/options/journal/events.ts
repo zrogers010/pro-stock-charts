@@ -56,7 +56,7 @@ function quantity(value: unknown) {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 1 && value <= 1_000_000 ? BigInt(value) : null;
 }
 
-function contract(input: unknown): JournalContract | null {
+export function readJournalContract(input: unknown): JournalContract | null {
   const row = record(input);
   if (!row || row.terms !== "standard-us-equity-etf" || (row.right !== "put" && row.right !== "call")) return null;
   const symbol = journalSymbol(row.symbol);
@@ -93,7 +93,7 @@ export function readJournalEvent(raw: unknown): JournalEvent | null {
   const contracts = quantity(row.contracts);
   if (contracts === null) return null;
   if (kind === "short-open") {
-    const opened = contract(row.contract);
+    const opened = readJournalContract(row.contract);
     const premium = amount(row.premium);
     const fee = amount(row.fee);
     return opened && premium !== null && fee !== null ? { ...envelope, kind, contract: opened, contracts, premium, fee } : null;
@@ -110,7 +110,7 @@ export function readJournalEvent(raw: unknown): JournalEvent | null {
     return fee !== null ? { ...envelope, kind, positionId, contracts, fee } : null;
   }
   if (kind === "short-roll") {
-    const replacement = contract(row.replacement);
+    const replacement = readJournalContract(row.replacement);
     const closingPremium = amount(row.closingPremium);
     const closingFee = amount(row.closingFee);
     const openingPremium = amount(row.openingPremium);

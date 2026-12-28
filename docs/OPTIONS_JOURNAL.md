@@ -4,6 +4,10 @@ The Milestone 4 journal starts as pure accounting code, not a released journal.
 It does not add a page, database, account system, quotes, telemetry, or any
 collection of trading information. Tests use fictional events.
 
+[Correction batches](OPTIONS_JOURNAL_CORRECTIONS.md) preserve immutable
+originals and derive a corrected accounting view. They are also internal code,
+with no persistence or user-facing correction workflow.
+
 ## Supported event stream
 
 `lib/options/journal/ledger.ts` replays version 1 events for one journal scope.
@@ -48,15 +52,30 @@ $288; realized option P/L is $98, realized stock P/L is $190, and nothing
 remains open. The journal includes fixtures for partial closes, rolls, FIFO
 cost, duplicate attempts and share reservations.
 
+## Manual valuation
+
+`lib/options/journal/valuation.ts` values a replayed snapshot with one explicit
+USD mark per stock symbol or standard option contract. A mark supplies a price
+per share and an effective UTC timestamp. The caller provides the valuation
+time and acceptable mark age, with no default "freshness" promise. The engine
+rejects future marks, conflicting marks on the same exposure, and valuations
+earlier than the journal's most recent event.
+
+A missing or stale mark leaves the affected value and unrealized P/L unknown.
+An observed zero is a price, not missing data. The priced subtotals are
+available for review but total unrealized and total economic P/L are unknown
+until all open exposures have usable marks. With complete coverage, total
+economic P/L equals realized net P/L plus unrealized P/L, or equivalently,
+journal cash flow plus marked stock value less marked option liability.
+Gross put collateral by symbol and expiration and reserved/free shares do not
+depend on marks. Open positions are not automatically expired or repriced.
+
 ## Before turning on a private journal
 
-1. Add manual, timestamped valuations on top of replay. A missing mark must
-   make the affected exposure unknown, not zero. Keep realized P/L, open
-   liabilities, marked positions and gross collateral distinct.
-2. Select authentication and persistence. Derive journal scope from the verified
+1. Select authentication and persistence. Derive journal scope from the verified
    account, isolate every read and write, prevent telemetry from collecting
    positions, and implement transactional append, export and deletion.
-3. Design audited corrections before accepting real history. This version
+2. Design audited corrections before accepting real history. This version
    does not reverse or edit prior events; rejected input never returns partial
    state. Persistent idempotency, append constraints, cross-user access tests,
    imports and alerts belong to later slices. No accounts or external services

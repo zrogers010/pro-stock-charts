@@ -223,3 +223,5 @@ export function replayTradeJournal(scope: string, events: readonly unknown[]) {
   const realizedNet = totals.realizedOptions + totals.realizedStock + totals.dividends - standaloneFees;
   return { ok: true as const, value: { symbols, totals: { ...totals, standaloneFees, realizedNet }, lastEventAt, appliedEvents: accepted.size } };
 }
+
+export type JournalSnapshot = Extract<ReturnType<typeof replayTradeJournal>, { ok: true }>["value"];

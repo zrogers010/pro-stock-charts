@@ -30,10 +30,11 @@ covers display rights, budget, sample reconciliation, and release gates.
   screener need public display rights and approved unit economics.
 - **M4 — manual retention tools:** Start with the one-episode wheel simulator,
   including close, expire, assignment, a waiting period without premium, and
-  manual marks. A private journal and saved research are separate: design a
-  deterministic event ledger first, then choose account/storage infrastructure
-  and validate isolation, export, deletion, and correction workflows before
-  collecting any positions. Quote-triggered alerts need approved data.
+  manual marks. The event ledger and account-scoped service can be tested
+  without collecting any positions. The [private pilot proposal](docs/OPTIONS_JOURNAL_PRIVATE_PILOT.md)
+  documents the account and storage decisions and the work needed for isolation,
+  export, deletion, and audited corrections. Quote-triggered alerts need
+  approved data.
 - **M5–6 — later:** Continue public UX and stock/ETF improvements without
   promising gated features. Charging for features requires separate approval;
   actual historical options backtests require point-in-time licensed observations

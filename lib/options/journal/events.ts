@@ -1,4 +1,4 @@
-import { parseUsd } from "../money";
+import { parseUsd, USD_SCALE } from "../money";
 
 type Envelope = { v: 1; id: string; journalId: string; at: string };
 export type JournalContract = {
@@ -120,4 +120,38 @@ export function readJournalEvent(raw: unknown): JournalEvent | null {
       : null;
   }
   return null;
+}
+
+function usd(ticks: bigint) {
+  return `${ticks / USD_SCALE}.${(ticks % USD_SCALE).toString().padStart(4, "0")}`;
+}
+
+function writeContract(contract: JournalContract) {
+  return { ...contract, strike: usd(contract.strike), terms: "standard-us-equity-etf" };
+}
+
+/** JSON-safe allowlist for persistence. Write only fields validated by readJournalEvent. */
+export function writeJournalEvent(event: JournalEvent): Record<string, unknown> {
+  const { v, id, journalId: scope, at, kind } = event;
+  const envelope = { v, id, journalId: scope, at, kind };
+  switch (kind) {
+    case "stock-buy":
+    case "stock-sell":
+      return { ...envelope, symbol: event.symbol, shares: Number(event.shares), price: usd(event.price), fee: usd(event.fee) };
+    case "short-open":
+      return { ...envelope, contract: writeContract(event.contract), contracts: Number(event.contracts), premium: usd(event.premium), fee: usd(event.fee) };
+    case "short-close":
+      return { ...envelope, positionId: event.positionId, contracts: Number(event.contracts), premium: usd(event.premium), fee: usd(event.fee) };
+    case "short-expire":
+    case "short-assign":
+      return { ...envelope, positionId: event.positionId, contracts: Number(event.contracts), fee: usd(event.fee) };
+    case "short-roll":
+      return { ...envelope, positionId: event.positionId, contracts: Number(event.contracts), replacement: writeContract(event.replacement),
+        closingPremium: usd(event.closingPremium), closingFee: usd(event.closingFee),
+        openingPremium: usd(event.openingPremium), openingFee: usd(event.openingFee) };
+    case "dividend":
+      return { ...envelope, symbol: event.symbol, cash: usd(event.cash) };
+    case "fee":
+      return { ...envelope, cash: usd(event.cash) };
+  }
 }

@@ -50,6 +50,7 @@ describe("Sitemap", () => {
       "/options/calculators/covered-call",
       "/options/calculators/position-size",
       "/options/calculators/roll",
+      "/options/calculators/wheel",
     ]);
   });
 

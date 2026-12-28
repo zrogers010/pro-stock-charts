@@ -18,6 +18,31 @@ to exercise quote validation and expiration analysis without acquiring market
 data. The [provider readiness checklist](docs/OPTIONS_DATA_READINESS.md)
 covers display rights, budget, sample reconciliation, and release gates.
 
+### What can ship before a feed
+
+- **M1 — public manual tools:** The hub and calculators stay useful without
+  quotes or an account. Publication checks cover the options sitemap,
+  hypothetical examples, and stock-page regressions.
+- **M2–3 — synthetic research preview:** The chain, editable contract
+  calculator, expiration comparison and cash-secured-put/covered-call screener
+  use one explicitly fictional snapshot. Keep the preview off by default and
+  out of public navigation. A real single-symbol chain and limited-universe
+  screener need public display rights and approved unit economics.
+- **M4 — manual retention tools:** Start with the one-episode wheel simulator,
+  including close, expire, assignment, a waiting period without premium, and
+  manual marks. A private journal and saved research are separate: design a
+  deterministic event ledger first, then choose account/storage infrastructure
+  and validate isolation, export, deletion, and correction workflows before
+  collecting any positions. Quote-triggered alerts need approved data.
+- **M5–6 — later:** Continue public UX and stock/ETF improvements without
+  promising gated features. Charging for features requires separate approval;
+  actual historical options backtests require point-in-time licensed observations
+  and are not an extension of the synthetic simulator.
+
+No feed purchase is needed to test the research flow or release the public
+manual tools. After that review, scope the first data pilot to end-of-day
+option bid/ask and matched underlying prices for a small allowlist.
+
 ## Historical stock research roadmap
 
 Audit date: 2026-06-06 PDT

@@ -60,4 +60,12 @@ export const researchTools: ResearchTool[] = [
     category: "Options research",
     href: calculatorPages.size.path,
   },
+  {
+    slug: "options-wheel",
+    title: calculatorPages.wheel.title,
+    shortTitle: "Options Wheel",
+    description: calculatorPages.wheel.description,
+    category: "Options research",
+    href: calculatorPages.wheel.path,
+  },
 ];

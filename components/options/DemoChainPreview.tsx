@@ -1,26 +1,15 @@
 "use client";
 
-import { assessDemoQuote, type DemoChainSnapshot, type QuoteFlag } from "@/lib/options/chain";
+import { assessDemoQuote, type DemoChainSnapshot } from "@/lib/options/chain";
 import { analyzeDemoContract } from "@/lib/options/demo-payoff";
-import { demoCalculatorPath } from "@/lib/options/demo-routes";
+import { demoCalculatorPath, demoScreenerPath } from "@/lib/options/demo-routes";
 import { parseUsd } from "@/lib/options/money";
 import { formatRatio, formatUsd } from "@/lib/options/presentation";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import DemoExpirationComparison from "./DemoExpirationComparison";
+import { demoQuoteLabels as flags } from "./DemoQuoteLabels";
 import ExpirationScenarios, { Breakevens, OptionMetrics } from "./ExpirationScenarios";
-
-const flags: Record<QuoteFlag, string> = {
-  "unsupported-terms": "Unsupported contract terms",
-  "missing-side": "Missing bid or ask",
-  "zero-bid": "Zero bid",
-  crossed: "Crossed quote",
-  wide: "Wide spread",
-  "option-time-unusable": "Option time missing or after snapshot",
-  "option-stale": "Option quote stale at snapshot",
-  "underlying-unusable": "Underlying price or time unavailable",
-  "underlying-stale": "Underlying price stale at snapshot",
-  unaligned: "Option and underlying times out of sync",
-};
 
 const selectClass = "block w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400";
 const textLink = "text-blue-300 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400";
@@ -36,7 +25,9 @@ function Timestamp({ value, withDate = false }: { value: string | null; withDate
   return <time dateTime={value} title={value}>{withDate && `${value.slice(0, 10)} `}{value.slice(11, 19)} UTC</time>;
 }
 
-export default function DemoChainPreview({ snapshot, initialContractId }: { snapshot: DemoChainSnapshot; initialContractId?: string }) {
+export default function DemoChainPreview({ snapshot, initialContractId, comparisonRight, comparisonPrice }: {
+  snapshot: DemoChainSnapshot; initialContractId?: string; comparisonRight: "put" | "call"; comparisonPrice?: string;
+}) {
   const expiries = Array.from(new Set(snapshot.contracts.map(({ expiry }) => expiry)));
   const [expiry, setExpiry] = useState(() => snapshot.contracts.find(({ id }) => id === initialContractId)?.expiry ?? expiries[0] ?? "");
   const [side, setSide] = useState("all");
@@ -65,6 +56,10 @@ export default function DemoChainPreview({ snapshot, initialContractId }: { snap
           ["Synthetic snapshot time", <Timestamp value={snapshot.asOf} withDate />],
           ["Synthetic session date", snapshot.sessionDate],
         ]} />
+        <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          <Link className={textLink} href={demoScreenerPath}>Open the synthetic screener</Link>
+          <a className={textLink} href="#demo-expiration-comparison">Jump to expiration comparison</a>
+        </div>
       </section>
 
       <section aria-labelledby="demo-chain-table" className="space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-4 sm:p-6">
@@ -178,6 +173,8 @@ export default function DemoChainPreview({ snapshot, initialContractId }: { snap
         )}
         <a className={`${textLink} inline-block text-sm`} href="#demo-chain-table">Back to the chain table</a>
       </section>}
+      <DemoExpirationComparison key={`${comparisonRight}:${comparisonPrice ?? ""}`} snapshot={snapshot}
+        initialRight={comparisonRight} initialPrice={comparisonPrice} />
     </div>
   );
 }

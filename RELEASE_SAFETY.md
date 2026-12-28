@@ -59,8 +59,8 @@ SMOKE_BASE_URL=http://localhost:3000 npm run smoke:prod
 Against a running server, demo routes must return 404 by default and remain
 out of the sitemap. For a preview that is already running with the synthetic
 demo enabled, set `SMOKE_EXPECT_DEMO=1` to verify its labels, noindex metadata,
-eligible calculators, and blocked contracts. The smoke check never changes
-the server’s demo setting.
+eligible calculators, screened results, shared comparison, and blocked
+contracts. The smoke check never changes the server’s demo setting.
 
 ## Local Release Check
 

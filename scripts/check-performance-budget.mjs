@@ -16,7 +16,9 @@ const budgets = [
   { route: "/options/calculators/covered-call", maxKiB: 40 },
   { route: "/options/calculators/position-size", maxKiB: 40 },
   { route: "/options/calculators/roll", maxKiB: 40 },
+  { route: "/options/calculators/wheel", maxKiB: 40 },
   { route: "/options/demo/chain", maxKiB: 40 },
+  { route: "/options/demo/screener", maxKiB: 25 },
   { route: "/options/demo/chain/demo-chain-v1/demo-jan18-put-20", maxKiB: 40 },
 ];
 

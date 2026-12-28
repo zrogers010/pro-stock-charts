@@ -3,7 +3,7 @@ import { calculatorPages, methodologyPath, optionsHub, optionsMetadata } from "@
 import Link from "next/link";
 
 const title = "Options Calculator Methodology";
-const description = "How ProStockCharts calculates options premium, collateral, breakeven, expiration payoff, and cash flow and realized P/L on a roll.";
+const description = "How ProStockCharts models options premium, collateral, breakeven, expiration payoff, roll cash flow, and a wheel episode.";
 
 export const metadata = optionsMetadata(methodologyPath, title, description);
 const link = "text-blue-300 underline underline-offset-4";
@@ -99,6 +99,26 @@ export default function MethodologyPage() {
             no assignment fee. Shared scenarios omit available cash and eligible share counts.
           </p>
           <Link className={link} href={calculatorPages.size.path}>Use the options collateral sizing calculator</Link>
+        </section>
+        <section className="space-y-3">
+          <h2 className={heading}>One wheel episode</h2>
+          <p>
+            The episode starts with one cash-secured put. Buying it back subtracts the closing price and fees.
+            At expiration at or above the put strike, the episode ends with no shares. Below the strike, 100 shares
+            are bought at the put strike, plus the entered assignment fee. You can hold without a call or model
+            opening one covered call after a waiting period. You can buy the call back, mark it open, or let it
+            expire. At call expiration above the strike, the shares are sold at that strike less the assignment
+            fee. At or below the strike, the shares are kept.
+          </p>
+          <p>
+            Episode P/L adds ending share value to the net cash flow and subtracts the marked liability on any
+            open call. For example, a $39 net put credit, a $2,005 purchase debit, a $59 net call credit, and
+            $2,195 net sale proceeds produce $288 in modeled P/L. Share P/L uses the purchase debit including
+            fees as the cost; if shares are kept, their gain or loss is unrealized. An open call’s unrealized
+            P/L is its net opening credit minus the manual liability, without a future closing fee. These are
+            economic conventions, not tax treatment. The model covers one cycle, not repeated trading or a backtest.
+          </p>
+          <Link className={link} href={calculatorPages.wheel.path}>Use the options wheel simulator</Link>
         </section>
         <section className="space-y-3">
           <h2 className={heading}>Breakeven, assignment, and limitations</h2>

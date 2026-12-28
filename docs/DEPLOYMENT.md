@@ -181,6 +181,31 @@ The deploy script (`scripts/deploy-docker.sh`) automatically health-checks the h
 curl -f http://127.0.0.1:3000/ || exit 1
 ```
 
+### Verify the release image before deployment
+
+On a Docker-capable workstation or staging host, build the candidate commit
+and test it on a separate local port without replacing the running site:
+
+```bash
+docker build -t prostockcharts:preview .
+docker run --rm -d --name prostockcharts-preview \
+  -p 127.0.0.1:3100:3000 prostockcharts:preview
+curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:3100/ >/dev/null \
+  && SMOKE_BASE_URL=http://127.0.0.1:3100 npm run smoke:prod
+docker stop prostockcharts-preview
+```
+
+After an approved deployment, check the homepage, an equity chart with data,
+and the `/options/calculators/roll` and `/options/calculators/position-size`
+pages. Confirm `/options/demo/chain` returns 404 unless demo access was
+separately enabled. The deploy script's homepage check does not verify these
+routes or automatically restore the previous container.
+
+Keep the current production image under a unique rollback tag before
+replacing the container. If verification fails, restart that image with the
+same production port and environment settings. The deploy script rebuilds an
+image even when `PULL_LATEST=0`; it is not an image-only rollback command.
+
 ## SSL/TLS Certificate
 
 Ensure your SSL certificate covers both:

@@ -1,4 +1,5 @@
 export const demoChainPath = "/options/demo/chain";
+export const demoScreenerPath = "/options/demo/screener";
 export const demoRobots = { index: false, follow: false, googleBot: { index: false, follow: false } };
 
 export function demoCalculatorPath(snapshotId: string, contractId: string) {

@@ -26,6 +26,11 @@ export const calculatorPages = {
     title: "Options Collateral Sizing Calculator",
     description: "Estimate the whole cash-secured put or covered call contracts that hypothetical cash or uncommitted shares can support.",
   },
+  wheel: {
+    path: `${calculatorIndex}/wheel`,
+    title: "Options Wheel Simulator",
+    description: "Simulate one cash-secured put and a covered call if assigned. See what happens to your cash and shares at each expiration.",
+  },
 } as const;
 
 export const optionsPages = [

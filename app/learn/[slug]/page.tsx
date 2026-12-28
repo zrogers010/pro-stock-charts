@@ -10,12 +10,13 @@ export function generateStaticParams() {
   return educationArticles.map((article) => ({ slug: article.slug }));
 }
 
-export function generateMetadata({
+export async function generateMetadata({
   params,
 }: {
-  params: { slug: string };
-}): Metadata {
-  const article = getEducationArticle(params.slug);
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const article = getEducationArticle(slug);
   if (!article) return {};
 
   return {
@@ -38,12 +39,13 @@ export function generateMetadata({
   };
 }
 
-export default function LearnArticlePage({
+export default async function LearnArticlePage({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }) {
-  const article = getEducationArticle(params.slug);
+  const { slug } = await params;
+  const article = getEducationArticle(slug);
   if (!article) notFound();
 
   const jsonLd = {

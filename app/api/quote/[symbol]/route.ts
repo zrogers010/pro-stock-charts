@@ -8,12 +8,12 @@ export const fetchCache = "force-no-store";
 
 export async function GET(
   _request: NextRequest,
-  { params }: { params: { symbol: string } }
+  { params }: { params: Promise<{ symbol: string }> }
 ) {
   try {
     let decodedSymbol: string;
     try {
-      decodedSymbol = decodeURIComponent(params.symbol);
+      decodedSymbol = decodeURIComponent((await params).symbol);
     } catch {
       return NextResponse.json(
         { error: "Invalid symbol encoding" },

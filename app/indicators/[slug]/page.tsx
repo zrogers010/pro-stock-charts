@@ -13,12 +13,13 @@ export function generateStaticParams() {
   return indicatorArticles.map((article) => ({ slug: article.slug }));
 }
 
-export function generateMetadata({
+export async function generateMetadata({
   params,
 }: {
-  params: { slug: string };
-}): Metadata {
-  const article = getIndicatorArticle(params.slug);
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const article = getIndicatorArticle(slug);
   if (!article) return {};
 
   return {
@@ -41,12 +42,13 @@ export function generateMetadata({
   };
 }
 
-export default function IndicatorArticlePage({
+export default async function IndicatorArticlePage({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }) {
-  const article = getIndicatorArticle(params.slug);
+  const { slug } = await params;
+  const article = getIndicatorArticle(slug);
   if (!article) notFound();
 
   const jsonLd = {

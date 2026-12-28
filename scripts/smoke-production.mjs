@@ -1,14 +1,12 @@
-import { existsSync } from "node:fs";
-import { cp, mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { spawn } from "node:child_process";
-import { createServer } from "node:net";
+import { rm } from "node:fs/promises";
+import { get } from "node:http";
+import { prepareStandaloneRuntime, startProductionServer } from "./standalone-test-server.mjs";
 
 const requiredRoutes = [
   { path: "/", text: "Free Professional Stock Charts" },
-  { path: "/stock/AAPL", text: "AAPL" },
-  { path: "/stock/BTC-USD", text: "BTC-USD" },
+  { path: "/stock/AAPL", text: "Read the AAPL trend first", visible: true },
+  { path: "/stock/BTC-USD", text: "Read the BTC-USD trend first", visible: true },
+  { path: "/stocks/aapl-chart", text: "AAPL", verifyCanonical: true },
   { path: "/data-disclaimer", text: "Data Disclaimer" },
   { path: "/market-movers", text: "Stock Market Movers" },
   { path: "/compare", text: "Stock and ETF Comparisons" },
@@ -35,94 +33,6 @@ const demoCalculatorRoutes = [
   { path: `${demoChainPath}/demo-chain-v1/demo-jan25-call-22`, text: "Covered Call Demo Calculator",
     fixture: ["Demo snapshot inputs", "Original illustrative bid $0.95", "Covered shares 100", "Breakeven stock price $20.05"] },
 ];
-
-async function getAvailablePort() {
-  const server = createServer();
-  await new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", resolve);
-  });
-  const address = server.address();
-  await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
-  return address.port;
-}
-
-async function waitForServer(baseUrl) {
-  const deadline = Date.now() + 15000;
-  let lastError;
-
-  while (Date.now() < deadline) {
-    try {
-      const response = await fetch(baseUrl);
-      if (response.ok) return;
-    } catch (error) {
-      lastError = error;
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-
-  throw new Error(`Production server did not become ready: ${lastError?.message || "timeout"}`);
-}
-
-async function prepareStandaloneRuntime() {
-  if (!existsSync(".next/standalone")) {
-    throw new Error("Missing .next/standalone. Run `npm run build` before smoke tests.");
-  }
-
-  if (!existsSync(".next/static")) {
-    throw new Error("Missing .next/static. Run `npm run build` before smoke tests.");
-  }
-
-  const runtimeDir = await mkdtemp(join(tmpdir(), "prostockcharts-smoke-"));
-  await cp(".next/standalone", runtimeDir, { recursive: true });
-  await cp(".next/static", join(runtimeDir, ".next/static"), { recursive: true });
-
-  if (existsSync("public")) {
-    await cp("public", join(runtimeDir, "public"), { recursive: true });
-  }
-
-  return runtimeDir;
-}
-
-async function startProductionServer(runtimeDir, { demo = false } = {}) {
-  const port = await getAvailablePort();
-  const child = spawn(process.execPath, ["server.js"], {
-    cwd: runtimeDir,
-    env: {
-      ...process.env,
-      HOSTNAME: "127.0.0.1",
-      NODE_ENV: "production",
-      OPTIONS_CHAIN_DEMO: demo ? "1" : "0",
-      PORT: String(port),
-    },
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-
-  let output = "";
-  child.stdout.on("data", (chunk) => {
-    output += chunk.toString();
-  });
-  child.stderr.on("data", (chunk) => {
-    output += chunk.toString();
-  });
-
-  child.once("exit", (code) => {
-    if (code !== 0 && code !== null) {
-      output += `\nserver exited with code ${code}`;
-    }
-  });
-
-  const baseUrl = `http://127.0.0.1:${port}`;
-  try {
-    await waitForServer(baseUrl);
-  } catch (error) {
-    child.kill();
-    throw new Error(`${error.message}\n${output}`);
-  }
-
-  return { baseUrl, child };
-}
 
 function getVisibleText(html) {
   return html
@@ -151,7 +61,8 @@ async function checkRoute(baseUrl, route) {
     response.headers.get("content-type")?.includes("text/html"),
     `${route.path} did not return HTML`
   );
-  assert(text.includes(route.text), `${route.path} did not include expected text: ${route.text}`);
+  const content = route.visible ? getVisibleText(text) : text;
+  assert(content.includes(route.text), `${route.path} did not include expected text: ${route.text}`);
   if (route.verifyCanonical) {
     assert(text.includes(`rel="canonical" href="https://prostockcharts.com${route.path}"`),
       `${route.path} did not include its canonical URL`);
@@ -170,6 +81,12 @@ async function checkRoute(baseUrl, route) {
 
 async function checkHomepage(baseUrl) {
   const { response, text: html } = await checkRoute(baseUrl, requiredRoutes[0]);
+  assert(response.headers.get("x-content-type-options") === "nosniff", "Homepage is missing the nosniff header");
+  assert(response.headers.get("x-frame-options") === "DENY", "Homepage is missing frame protection");
+  assert(
+    response.headers.get("referrer-policy") === "strict-origin-when-cross-origin",
+    "Homepage is missing its referrer policy"
+  );
   const cssPaths = [...html.matchAll(/href="([^"]*\/_next\/static\/css\/[^"]+\.css)"/g)].map(
     (match) => match[1]
   );
@@ -211,6 +128,33 @@ async function checkHomepage(baseUrl) {
   }
 }
 
+async function checkRequestRouting(baseUrl) {
+  const redirect = await fetch(new URL("/stock/aapl", baseUrl), { redirect: "manual" });
+  const location = redirect.headers.get("location");
+  assert(
+    redirect.status === 308 && location && new URL(location, baseUrl).pathname === "/stock/AAPL",
+    "Lowercase stock URLs must permanently redirect to the canonical route"
+  );
+
+  const chart = await fetch(new URL("/api/chart/AAPL?interval=invalid", baseUrl));
+  assert(chart.status === 400 && (await chart.json()).error === "Invalid interval",
+    "Chart validation did not reject an invalid interval");
+}
+
+async function checkWwwRedirect(baseUrl) {
+  const { status, headers } = await new Promise((resolve, reject) => {
+    get(new URL("/options?source=smoke", baseUrl), {
+      headers: { Host: "www.prostockcharts.com", "X-Forwarded-Proto": "https" },
+    }, (response) => {
+      response.resume();
+      resolve({ status: response.statusCode, headers: response.headers });
+    }).on("error", reject);
+  });
+  assert(status === 308 && headers.location === "https://prostockcharts.com/options?source=smoke",
+    "The www redirect must use the public origin and preserve its path and query");
+  assert(headers["strict-transport-security"], "The www redirect must include HSTS");
+}
+
 async function run() {
   const externalBaseUrl = process.env.SMOKE_BASE_URL;
   let runtimeDir;
@@ -231,8 +175,10 @@ async function run() {
     }
 
     await checkHomepage(baseUrl);
+    await checkRequestRouting(baseUrl);
 
     if (!externalBaseUrl) {
+      await checkWwwRedirect(baseUrl);
       for (const path of [demoChainPath, ...demoCalculatorRoutes.map((route) => route.path)]) {
         const disabled = await fetchText(baseUrl, path);
         assert(disabled.response.status === 404 && !disabled.text.includes("DEMO-ONLY"), `${path} must be off by default`);

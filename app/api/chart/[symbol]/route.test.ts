@@ -7,7 +7,7 @@ vi.mock("@/lib/yahoo", () => ({ default: { chart: (...a: unknown[]) => chart(...
 import { GET } from "./route";
 
 const call = (qs: string, symbol = "AAPL") =>
-  GET(new NextRequest(`http://localhost/api/chart/${symbol}?${qs}`), { params: { symbol } });
+  GET(new NextRequest(`http://localhost/api/chart/${symbol}?${qs}`), { params: Promise.resolve({ symbol }) });
 
 const bar = (date: string) => ({ date: new Date(date), open: 1, high: 2, low: 0.5, close: 1.5, volume: 10 });
 

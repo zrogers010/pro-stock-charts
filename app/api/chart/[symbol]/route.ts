@@ -96,7 +96,7 @@ function removeZeroVolumeTail(quotes: any[]): any[] {
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { symbol: string } }
+  { params }: { params: Promise<{ symbol: string }> }
 ) {
   const sp = request.nextUrl.searchParams;
   const range = (sp.get("range") || "1y").toLowerCase();
@@ -106,7 +106,7 @@ export async function GET(
 
   let decodedSymbol: string;
   try {
-    decodedSymbol = decodeURIComponent(params.symbol);
+    decodedSymbol = decodeURIComponent((await params).symbol);
   } catch {
     return NextResponse.json(
       { data: [], error: "Invalid symbol encoding" },

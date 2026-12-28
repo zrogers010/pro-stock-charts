@@ -2,16 +2,15 @@
 const nextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  serverExternalPackages: ["yahoo-finance2"],
   images: {
+    minimumCacheTTL: 60,
     remotePatterns: [
       {
         protocol: "https",
         hostname: "s.yimg.com",
       },
     ],
-  },
-  experimental: {
-    serverComponentsExternalPackages: ["yahoo-finance2"],
   },
 };
 

@@ -61,6 +61,12 @@ npm run smoke:prod
 npm run perf:budget
 ```
 
+The bundle check measures uncompressed JavaScript and CSS referenced by the
+standalone server’s initial route responses. It budgets shared framework and
+layout assets separately from route-specific assets, with the synthetic demo
+enabled only on its loopback test server. It does not measure deferred chunks,
+images, or network transfer time.
+
 ---
 
 ## Production Build (without Docker)
@@ -176,7 +182,7 @@ For detailed deployment instructions including GA4 setup, domain redirects, and 
 
 ## Tech Stack
 
-- **[Next.js 14](https://nextjs.org/)** — App Router, API routes, server components
+- **[Next.js 16](https://nextjs.org/) and [React 19](https://react.dev/)** — App Router, API routes, server components
 - **[TailwindCSS](https://tailwindcss.com/)** — Utility-first styling
 - **[Lightweight Charts](https://tradingview.github.io/lightweight-charts/)** — Interactive financial charts
 - **[yahoo-finance2](https://github.com/nickvdyck/yahoo-finance2)** — Yahoo Finance data (no API key needed)

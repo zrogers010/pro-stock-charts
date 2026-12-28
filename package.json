@@ -8,6 +8,7 @@
     "deploy:docker": "bash scripts/deploy-docker.sh",
     "perf:budget": "node scripts/check-performance-budget.mjs",
     "seo:check": "node scripts/check-seo.mjs",
+    "smoke:docker": "bash scripts/smoke-docker.sh",
     "smoke:prod": "node scripts/smoke-production.mjs",
     "start": "next start",
     "test": "vitest run",

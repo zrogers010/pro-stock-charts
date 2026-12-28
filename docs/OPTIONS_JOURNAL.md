@@ -4,6 +4,10 @@ The Milestone 4 journal starts as pure accounting code, not a released journal.
 It does not add a page, database, account system, quotes, telemetry, or any
 collection of trading information. Tests use fictional events.
 
+[Correction batches](OPTIONS_JOURNAL_CORRECTIONS.md) preserve immutable
+originals and derive a corrected accounting view. They are also internal code,
+with no persistence or user-facing correction workflow.
+
 ## Supported event stream
 
 `lib/options/journal/ledger.ts` replays version 1 events for one journal scope.

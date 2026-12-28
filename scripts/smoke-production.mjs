@@ -47,8 +47,16 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
+async function request(baseUrl, path) {
+  try {
+    return await fetch(new URL(path, baseUrl), { redirect: "manual", signal: AbortSignal.timeout(15000) });
+  } catch (error) {
+    throw new Error(`Could not read ${path}: ${error.cause?.code ?? error.name}`);
+  }
+}
+
 async function fetchText(baseUrl, path) {
-  const response = await fetch(new URL(path, baseUrl));
+  const response = await request(baseUrl, path);
   const text = await response.text();
   return { response, text };
 }
@@ -99,7 +107,7 @@ async function checkHomepage(baseUrl) {
   );
 
   for (const cssPath of new Set(cssPaths)) {
-    const cssResponse = await fetch(new URL(cssPath, baseUrl));
+    const cssResponse = await request(baseUrl, cssPath);
     const css = await cssResponse.text();
 
     assert(cssResponse.ok, `CSS asset ${cssPath} returned ${cssResponse.status}`);
@@ -129,14 +137,14 @@ async function checkHomepage(baseUrl) {
 }
 
 async function checkRequestRouting(baseUrl) {
-  const redirect = await fetch(new URL("/stock/aapl", baseUrl), { redirect: "manual" });
+  const redirect = await request(baseUrl, "/stock/aapl");
   const location = redirect.headers.get("location");
   assert(
     redirect.status === 308 && location && new URL(location, baseUrl).pathname === "/stock/AAPL",
     "Lowercase stock URLs must permanently redirect to the canonical route"
   );
 
-  const chart = await fetch(new URL("/api/chart/AAPL?interval=invalid", baseUrl));
+  const chart = await request(baseUrl, "/api/chart/AAPL?interval=invalid");
   assert(chart.status === 400 && (await chart.json()).error === "Invalid interval",
     "Chart validation did not reject an invalid interval");
 }
@@ -145,6 +153,7 @@ async function checkWwwRedirect(baseUrl) {
   const { status, headers } = await new Promise((resolve, reject) => {
     get(new URL("/options?source=smoke", baseUrl), {
       headers: { Host: "www.prostockcharts.com", "X-Forwarded-Proto": "https" },
+      signal: AbortSignal.timeout(15000),
     }, (response) => {
       response.resume();
       resolve({ status: response.statusCode, headers: response.headers });
@@ -155,77 +164,91 @@ async function checkWwwRedirect(baseUrl) {
   assert(headers["strict-transport-security"], "The www redirect must include HSTS");
 }
 
+async function checkDemo(baseUrl, expectedEnabled) {
+  const sitemap = await fetchText(baseUrl, "/sitemap.xml");
+  assert(sitemap.response.ok && !sitemap.text.includes(demoChainPath), "The demo chain must not enter the sitemap");
+
+  if (!expectedEnabled) {
+    for (const path of [demoChainPath, ...demoCalculatorRoutes.map((route) => route.path)]) {
+      const { response, text } = await fetchText(baseUrl, path);
+      assert(response.status === 404 && !text.includes("DEMO-ONLY"),
+        `${path} must be off (expected 404; got ${response.status})`);
+    }
+    return;
+  }
+
+  const enabled = await fetchText(baseUrl, demoChainPath);
+  assert(enabled.response.ok, `The opted-in demo chain did not render (${enabled.response.status})`);
+  assert(/<meta name="robots" content="noindex, nofollow"/.test(enabled.text), "The demo chain must not be indexable");
+  const visible = getVisibleText(enabled.text);
+  for (const expected of ["Demo only — not market data.", "DEMO-ONLY", "Crossed quote", "Gross strike collateral $2,000.00", "Breakeven stock price $19.60"]) {
+    assert(visible.includes(expected), `Demo chain did not render: ${expected}`);
+  }
+  assert(enabled.text.includes(`href="${demoCalculatorRoutes[0].path}"`), "Eligible demo contract is missing the calculator link");
+
+  for (const route of demoCalculatorRoutes) {
+    const shown = await fetchText(baseUrl, route.path);
+    const text = getVisibleText(shown.text);
+    assert(shown.response.ok && text.includes(route.text) && text.includes("Demo only — not market data."), `${route.path} did not render its labeled demo`);
+    assert(/<meta name="robots" content="noindex, nofollow"/.test(shown.text), `${route.path} must not be indexable`);
+    for (const expected of route.fixture) {
+      assert(text.includes(expected), `${route.path} did not render: ${expected}`);
+    }
+  }
+  for (const path of [
+    `${demoChainPath}/demo-chain-v0/demo-jan18-put-20`,
+    `${demoChainPath}/demo-chain-v1/demo-jan18-put-21`,
+    `${demoChainPath}/demo-chain-v1/demo-jan18-put-22-adjusted`,
+    `${demoChainPath}/demo-chain-v1/not-a-contract`,
+  ]) {
+    const blocked = await fetchText(baseUrl, path);
+    assert(blocked.response.status === 404, `${path} must not allow a calculator handoff`);
+  }
+  const returned = await fetchText(baseUrl, `${demoChainPath}?snapshot=demo-chain-v1&contract=demo-jan25-call-22`);
+  assert(returned.response.ok && returned.text.includes(`href="${demoCalculatorRoutes[1].path}"`) &&
+    getVisibleText(returned.text).includes("Demo contract: $22.00 call · 2030-01-25"),
+  "The chain did not restore the validated returning contract");
+}
+
+async function checkPublicRoutes(baseUrl) {
+  for (const route of requiredRoutes.slice(1)) {
+    await checkRoute(baseUrl, route);
+  }
+  await checkHomepage(baseUrl);
+  await checkRequestRouting(baseUrl);
+}
+
 async function run() {
   const externalBaseUrl = process.env.SMOKE_BASE_URL;
-  let runtimeDir;
+  const demoExpectation = process.env.SMOKE_EXPECT_DEMO ?? "0";
+  assert(["0", "1"].includes(demoExpectation), "SMOKE_EXPECT_DEMO must be 0 or 1");
+
+  if (externalBaseUrl) {
+    const demoEnabled = demoExpectation === "1";
+    await checkDemo(externalBaseUrl, demoEnabled);
+    await checkPublicRoutes(externalBaseUrl);
+    console.log(`Production smoke checks passed against ${externalBaseUrl} (demo ${demoEnabled ? "on" : "off"})`);
+    return;
+  }
+
+  const runtimeDir = await prepareStandaloneRuntime();
   let child;
   let demoChild;
-  let baseUrl = externalBaseUrl;
-
   try {
-    if (!baseUrl) {
-      runtimeDir = await prepareStandaloneRuntime();
-      const started = await startProductionServer(runtimeDir);
-      baseUrl = started.baseUrl;
-      child = started.child;
-    }
+    const production = await startProductionServer(runtimeDir);
+    child = production.child;
+    await checkPublicRoutes(production.baseUrl);
+    await checkWwwRedirect(production.baseUrl);
+    await checkDemo(production.baseUrl, false);
 
-    for (const route of requiredRoutes.slice(1)) {
-      await checkRoute(baseUrl, route);
-    }
-
-    await checkHomepage(baseUrl);
-    await checkRequestRouting(baseUrl);
-
-    if (!externalBaseUrl) {
-      await checkWwwRedirect(baseUrl);
-      for (const path of [demoChainPath, ...demoCalculatorRoutes.map((route) => route.path)]) {
-        const disabled = await fetchText(baseUrl, path);
-        assert(disabled.response.status === 404 && !disabled.text.includes("DEMO-ONLY"), `${path} must be off by default`);
-      }
-      const sitemap = await fetchText(baseUrl, "/sitemap.xml");
-      assert(sitemap.response.ok && !sitemap.text.includes(demoChainPath), "The demo chain must not enter the sitemap");
-
-      const demo = await startProductionServer(runtimeDir, { demo: true });
-      demoChild = demo.child;
-      const enabled = await fetchText(demo.baseUrl, demoChainPath);
-      assert(enabled.response.ok, "The opted-in demo chain did not render");
-      assert(/<meta name="robots" content="noindex, nofollow"/.test(enabled.text), "The demo chain must not be indexable");
-      const visible = getVisibleText(enabled.text);
-      for (const expected of ["Demo only — not market data.", "DEMO-ONLY", "Crossed quote", "Gross strike collateral $2,000.00", "Breakeven stock price $19.60"]) {
-        assert(visible.includes(expected), `Demo chain did not render: ${expected}`);
-      }
-      assert(enabled.text.includes(`href="${demoCalculatorRoutes[0].path}"`), "Eligible demo contract is missing the calculator link");
-
-      for (const route of demoCalculatorRoutes) {
-        const shown = await fetchText(demo.baseUrl, route.path);
-        const text = getVisibleText(shown.text);
-        assert(shown.response.ok && text.includes(route.text) && text.includes("Demo only — not market data."), `${route.path} did not render its labeled demo`);
-        assert(/<meta name="robots" content="noindex, nofollow"/.test(shown.text), `${route.path} must not be indexable`);
-        for (const expected of route.fixture) {
-          assert(text.includes(expected), `${route.path} did not render: ${expected}`);
-        }
-      }
-      for (const path of [
-        `${demoChainPath}/demo-chain-v0/demo-jan18-put-20`,
-        `${demoChainPath}/demo-chain-v1/demo-jan18-put-21`,
-        `${demoChainPath}/demo-chain-v1/demo-jan18-put-22-adjusted`,
-        `${demoChainPath}/demo-chain-v1/not-a-contract`,
-      ]) {
-        const blocked = await fetchText(demo.baseUrl, path);
-        assert(blocked.response.status === 404, `${path} must not allow a calculator handoff`);
-      }
-      const returned = await fetchText(demo.baseUrl, `${demoChainPath}?snapshot=demo-chain-v1&contract=demo-jan25-call-22`);
-      assert(returned.text.includes(`href="${demoCalculatorRoutes[1].path}"`) &&
-        getVisibleText(returned.text).includes("Demo contract: $22.00 call · 2030-01-25"),
-      "The chain did not restore the validated returning contract");
-    }
-
-    console.log(`Production smoke checks passed against ${baseUrl}`);
+    const demo = await startProductionServer(runtimeDir, { demo: true });
+    demoChild = demo.child;
+    await checkDemo(demo.baseUrl, true);
+    console.log(`Production smoke checks passed against ${production.baseUrl} (demo off and on)`);
   } finally {
     if (demoChild) demoChild.kill();
     if (child) child.kill();
-    if (runtimeDir) await rm(runtimeDir, { recursive: true, force: true });
+    await rm(runtimeDir, { recursive: true, force: true });
   }
 }
 

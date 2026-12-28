@@ -67,6 +67,9 @@ layout assets separately from route-specific assets, with the synthetic demo
 enabled only on its loopback test server. It does not measure deferred chunks,
 images, or network transfer time.
 
+CI also runs `npm run smoke:docker`. On a Docker-capable workstation, run it
+to test the packaged release image without deploying it.
+
 ---
 
 ## Production Build (without Docker)

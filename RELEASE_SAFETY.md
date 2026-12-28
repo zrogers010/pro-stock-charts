@@ -56,6 +56,12 @@ To run against an already-running server, set `SMOKE_BASE_URL`:
 SMOKE_BASE_URL=http://localhost:3000 npm run smoke:prod
 ```
 
+Against a running server, demo routes must return 404 by default and remain
+out of the sitemap. For a preview that is already running with the synthetic
+demo enabled, set `SMOKE_EXPECT_DEMO=1` to verify its labels, noindex metadata,
+eligible calculators, and blocked contracts. The smoke check never changes
+the server’s demo setting.
+
 ## Local Release Check
 
 Run this before merging production-facing PRs:
@@ -67,16 +73,15 @@ npm run build
 npm run smoke:prod
 ```
 
+On a Docker-capable workstation, `npm run smoke:docker` builds and verifies the
+packaged image in both demo modes on temporary loopback ports. If the app is
+already running, this leaves it alone.
+
 ## GitHub Actions
 
-The `Build` workflow now validates pull requests and pushes to `main` with:
-
-```bash
-npm ci
-npm run seo:check
-npm run build
-npm run smoke:prod
-```
+The `Build` workflow validates pull requests and pushes to `main`. It runs
+the unit tests, typecheck, SEO check, build, standalone smoke, route budgets,
+and Docker smoke. It does not publish an image or deploy.
 
 ## Recommended Branch Protection
 
@@ -105,8 +110,9 @@ SMOKE_BASE_URL=<preview-url> npm run smoke:prod
 ```
 
 No hosting migration is required for this milestone. If the current host does
-not support previews, keep the GitHub Actions production-build smoke tests as
-the merge gate and manually inspect production after hotfix deploys.
+not support previews, the CI Docker smoke test can still verify the packaged
+image without one. See [the deployment runbook](docs/DEPLOYMENT.md#health-checks)
+for the read-only post-deploy check against the public site.
 
 ## Remaining Gaps
 

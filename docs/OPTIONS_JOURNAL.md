@@ -1,0 +1,63 @@
+# Options journal accounting foundation
+
+The Milestone 4 journal starts as pure accounting code, not a released journal.
+It does not add a page, database, account system, quotes, telemetry, or any
+collection of trading information. Tests use fictional events.
+
+## Supported event stream
+
+`lib/options/journal/ledger.ts` replays version 1 events for one journal scope.
+Append them in effective UTC timestamp order; events at the same timestamp are
+applied in the supplied order. Prices, fees, and cash amounts enter as USD
+decimal strings, and share and contract counts enter as positive integers.
+`lib/options/journal/events.ts` validates and normalizes the accounting fields.
+A retry with the same event ID and equivalent normalized data is a no-op;
+conflicting IDs, other journal IDs and invalid events fail the entire replay.
+The journal ID check prevents accidental mixing but is not authorization.
+
+- Stocks: manual purchases and sales using FIFO cost; recorded cash dividends
+  and standalone fees are separate from trading P/L.
+- Short options: one lot per opening event; explicit partial or full close,
+  expiry, assignment, or a two-leg roll. A roll references an open lot, closes
+  the requested quantity and opens the same quantity of a different contract on
+  the same symbol and side. The roll event ID identifies the replacement lot.
+- Contracts: standard 100-share US equity and ETF delivery only, explicitly
+  asserted in the input. No adjusted terms, cash settlement, or quantity inferred
+  from a ticker. A covered call must have sufficient uncommitted shares for its
+  symbol, and a sale cannot consume reserved shares. Gross strike collateral
+  is a modeled obligation, not a check of funded cash or broker buying power.
+- Exercise and settlement: the journal records the manually supplied outcome;
+  it does not infer assignment or expiration from prices or an exchange calendar.
+  Put assignment buys shares at strike; call assignment sells covered shares at
+  strike. Assignment fees enter stock acquisition cost or net sale proceeds.
+
+## Reconciliation conventions
+
+Option opening premium enters cash flow once. Net opening credit becomes
+realized option P/L proportionally as contracts close, expire, or are assigned,
+less any option closing costs. For a roll the replacement credit remains open.
+Stock purchase and assignment costs include fees. Stock sales realize net
+proceeds less FIFO cost. For partial settlement, cumulative allocation preserves
+every $0.0001 tick instead of rounding each fraction independently. These are
+economic research conventions, not tax or broker accounting.
+
+For example, one put nets $39 on entry, assignment buys 100 shares for $2,005
+including the fee, a covered call then nets $59, and assignment sells the
+shares for $2,195 after fees. Cash flow and final realized P/L both equal
+$288; realized option P/L is $98, realized stock P/L is $190, and nothing
+remains open. The journal includes fixtures for partial closes, rolls, FIFO
+cost, duplicate attempts and share reservations.
+
+## Before turning on a private journal
+
+1. Add manual, timestamped valuations on top of replay. A missing mark must
+   make the affected exposure unknown, not zero. Keep realized P/L, open
+   liabilities, marked positions and gross collateral distinct.
+2. Select authentication and persistence. Derive journal scope from the verified
+   account, isolate every read and write, prevent telemetry from collecting
+   positions, and implement transactional append, export and deletion.
+3. Design audited corrections before accepting real history. This version
+   does not reverse or edit prior events; rejected input never returns partial
+   state. Persistent idempotency, append constraints, cross-user access tests,
+   imports and alerts belong to later slices. No accounts or external services
+   are needed to verify this engine.
